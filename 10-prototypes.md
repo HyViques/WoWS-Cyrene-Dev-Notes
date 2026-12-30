@@ -1,4 +1,4 @@
-# 10｜前烟囱挂了块黄黑警示牌
+# 10｜粒子原型资源注册与外部配置覆盖验证
 
 [English](en/10-prototypes.md) · [目录](README.md)
 
@@ -13,11 +13,11 @@
 
 ## 那些以 .xml 结尾的名字
 
-我扫了 2,055 份序列，482 份里有能识别的粒子路径。数出来的 1,399 次 XML 引用，在原库里都找得到对应原型。这里只数了明文能读到的部分。包里还确实有一份单独的 `helpers/particles/sfx_fail.xml`，光凭这个例子推不出游戏会扫描旁边新加的文件。
+本轮共扫描 2,055 份序列，482 份里有能识别的粒子路径。数出来的 1,399 次 XML 引用，在原库里都找得到对应原型。这里只数了明文能读到的部分。包里还确实有一份单独的 `helpers/particles/sfx_fail.xml`，光凭这个例子推不出游戏会扫描旁边新加的文件。
 
 用的工具是 [Wows_Paragrams_Unpack，固定到当时的提交](https://github.com/walksQAQ/Wows_Paragrams_Unpack/tree/e16375019d873a47c701b32ff370f475a451706c/uncode_assets)。在 `fx.py` 里，`decode_effect_data` 读效果，`encode_region` 写系统区，`encode_metadata_region` 写元数据区。high、low 是两档效果，shared 里放共享元数据。
 
-我会保留原结构、未知字节和相对位置，先原样写回并逐字节对比，再改一个值重读。格式化给人看的 XML 丢了一部分布局信息。在这个提交里，我没找到能从这份文本无损还原整条 EffectPrototype 并登记新路径的接口。单独添 idx 或 pkg 能否完成登记，也没验证成功。
+修改过程中应保留原始结构、未知字节及相对位置。先原样写回并逐字节对比，再改一个值重读。格式化给人看的 XML 丢了一部分布局信息。在这个提交里，我没找到能从这份文本无损还原整条 EffectPrototype 并登记新路径的接口。单独添 idx 或 pkg 能否完成登记，也没验证成功。
 
 ---
 

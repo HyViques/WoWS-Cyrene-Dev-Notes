@@ -1,10 +1,10 @@
-# 06 · Two ribbons on Bow, only one left on screen
+# 06 · Ribbon visibility across hull LODs
 
 [简体中文](../06-lod.md) · [Contents](README.md)
 
-Zooming out made the side ribbons disappear as a group. Sometimes they'd pop back halfway through an orbit. The wings I'd added last stayed visible the whole time.
+Entire side ribbons disappeared when zooming out and at some angles during a camera orbit. The bow wings added later remained visible under the same conditions.
 
-I suspected the hull section carrying the ribbons only drew at close range. Bow happened to have a long pair and a short pair. For the next five builds I changed only the long pair, `Ribbon_Mediem_1` and its mirror. That's how “Mediem” is spelled in the files.
+The initial hypothesis was that the parent hull section rendered only at close range. Two ribbon pairs on Bow provided a controlled comparison. All five tests changed only the long pair, `Ribbon_Mediem_1` and its mirror, leaving the short pair unchanged. Mediem retains the project spelling.
 
 | Between V6.4 and V6.5 | Long pair export | Seen in battle |
 |---|---|---|
@@ -14,17 +14,17 @@ I suspected the hull section carrying the ribbons only drew at close range. Bow 
 | 04 | All four levels reference the same group | No further improvement |
 | 05 | Distinct names, RenderSets, vertex ranges and index ranges per level | Long pair stayed visible throughout the tested views. Short pair still vanished |
 
-The useful moment in 05 was when the short pair vanished. I could still see the long pair right beside it on Bow. Hiding the entire parent section wouldn't explain that. I applied the same layout to the remaining ribbons, halo and mast veil. They stayed visible in the V6.5 battle test.
+The two pairs on Bow behaved differently in test 05. Hiding the entire parent alone cannot explain this difference. V6.5 applied the same LOD layout to the other ribbons, halo and mast veil. In-game tests confirmed normal visibility for those parts.
 
-## What did 05 actually settle?
+## Findings and limits
 
-Each level used the same shape, 24,214 vertices and 34,000 triangles. I left the bounds and materials alone. I split names and buffer ranges together, so I can't tell you which change alone would have worked. The running lights had a bounds discrepancy of about 0.02652 in both L0 and L1 even in the working baseline.
+Each level in 05 used 24,214 vertices and 34,000 triangles. Bounds and materials remained unchanged. Group names and buffer ranges changed together, so their individual necessity remains unknown. The running lights already showed a bounds discrepancy of about 0.02652 in both L0 and L1 in the working baseline.
 
-An orbit can also bring the camera closer to the ship or farther away. I had no live LOD readout or camera track to tell me exactly when a switch occurred. The range to the point of aim won't give you camera distance either.
+An orbit may change camera distance as well as viewing angle. The replay lacked live LOD data and a camera track, so the exact switching frame remains unknown. Aiming range cannot substitute for camera distance.
 
-For a similar fault, move the part from screen center toward the edge and compare the mesh and recorded bounds in the same coordinate space. Compare an unobstructed view against one behind the bridge to test occlusion. If only one face of a thin sheet vanishes, check mirrored winding and backface culling first.
+To investigate further, move the object from screen center toward the edge and compare mesh extents and recorded bounds in the same space. Compare open water with a view obstructed by the bridge to assess occlusion. If only one side of a thin sheet disappears, check mirrored winding and backface culling first.
 
-I kept full geometry at long range to make the comparison easier. To save space I'd keep 05 as a reference, decimate only the farthest level, check that its largest local index is below its vertex count and cross the switch distance repeatedly to look for a jump in silhouette.
+The distant levels retained full geometry for comparison. A follow-up test could keep 05 as a baseline, simplify only the farthest level, verify that the maximum local index is below the group vertex count and inspect the silhouette across repeated LOD changes.
 
 ---
 

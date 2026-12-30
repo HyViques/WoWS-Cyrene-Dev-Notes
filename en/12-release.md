@@ -1,26 +1,28 @@
-# 12 · I installed 17C. Parts of 16C were still there.
+# 12 · Mod update cleanup and installer verification
 
 [简体中文](../12-release.md) · [Contents](README.md)
 
-I wanted a package I could extract straight over the last one. By then the two builds were mixed together and I couldn't give a useful answer to “Which version is installed?” Take a sequence that shipped in 16C and was dropped from 17C. Extract 17C ten times and the old sequence will still be on disk.
+Installing 17C over 16C left files from the earlier build. A sequence included in 16C and omitted from 17C remains on disk regardless of how many times 17C is extracted.
 
-After that I started listing the paths found only in the previous build. I install the full package into an empty folder and compare it with an upgraded installation, checking paths and SHA-256 hashes. Shared textures, global databases and loaders deserve a close look. Before removing a leftover, confirm who put it there and match the old hash. I leave files someone else has changed alone.
+An update manifest should list added, modified and removed paths. Install the complete package in an empty directory and compare it with an upgraded installation by path and SHA-256. Check shared textures, global databases and loaders in particular. Remove only files of confirmed origin that match the previous build's hashes. Preserve unrelated files and user modifications.
 
-## Counting files in 20A1-R2
+## 20A1-R2 inventory
 
-The archive had 479 entries. Subtract the installer and instructions and you get 477 installed files. Of those, 467 lived in Rhode Island's private directory, 9 were dedicated animation resources and one was a shared loader. A path list can catch a stray global override. It can't tell you everything a material references at runtime.
+The archive contained 479 entries. Excluding the installer and instructions left 477 installed files, comprising 467 in Rhode Island's private directory, 9 dedicated animation resources and one shared loader. A path inventory identifies global overrides. Shared material dependencies still require inspection of runtime references.
 
-A few details from the installer are worth keeping.
+## Installation and rollback
 
-- The player selects the game root. Under bin, the installer picks the highest numbered directory containing the executable, indices and res. A preloaded update can be ahead of the launcher, so I show the target path.
-- R2 starts in English with a Chinese option. It preserves an existing `PnFModsLoader.py`. For the other files it skips identical copies and updates changed ones.
-- Keeping a backup is opt-in. Temporary rollback still handles failed writes. I tested locked files, damaged archives, undo after edits and repeat installs in temporary folders. I haven't tested a power loss.
+After the player selects the game root, the installer chooses the highest numbered directory under bin containing the executable, indices and res. A preloaded build may be newer than the one in use, so the installer displays the target path for verification.
 
-## What goes in the public repository?
+R2 defaults to English and offers Chinese. It preserves an existing `PnFModsLoader.py`. For other files, it skips identical copies and updates changed content.
 
-I keep the notes, the inspection tool and the playable package separate. The first two are here. While review is pending, the installer package, download links and patches capable of reconstructing the package stay private. My submission notes cover the changed exhaust anchors, tested build, unsigned installer and outstanding checks.
+Persistent backups are opt-in. Temporary rollback remains available for failed writes. Temporary-directory tests covered locked files, damaged archives, undo after edits and repeated installation. Recovery after a power loss remains untested.
 
-Even with my own models I still have to check permissions for outside textures and tools. Before submitting, I check the [WG mod policy](https://www.wargaming.net/support/en/products/wows/article/10720/) and [player content policy](https://legal.wargaming.net/en/user-documents/content-policies/player-content-policy) for the independence notice, third-party assets and AI input terms.
+## Public documentation and review materials
+
+Development notes, inspection tools and installable packages are managed separately. Only the first two are public here. Packages, download links and patches capable of reconstructing the package remain private during review. Submission notes should identify changes to exhaust anchors, the tested build, the unsigned installer and outstanding checks.
+
+Check permissions separately for models, external textures and tools. Before submission, consult the [WG mod policy](https://www.wargaming.net/support/en/products/wows/article/10720/) and [player content policy](https://legal.wargaming.net/en/user-documents/content-policies/player-content-policy) regarding independence notices, third-party assets and AI input terms.
 
 ---
 

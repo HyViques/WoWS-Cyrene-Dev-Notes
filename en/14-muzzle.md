@@ -1,31 +1,31 @@
-# 14 · The shells went broadside. The turrets snapped forward.
+# 14 · Turret orientation during broadside fire
 
 [简体中文](../14-muzzle.md) · [Contents](README.md)
 
-I trained the main battery over the side and fired. The instant the custom flash appeared, the turrets snapped straight ahead and then jumped back on target. The shells kept going exactly where I'd aimed.
+When firing over the side, the turret model briefly returned to its default bearing as the custom flash appeared, then resumed the aimed bearing. Shells continued along the original line of aim.
 
-I never fixed this. Standard Rhode Island, `PASB720_Rhode_Island`, is back on stock gunfire. If you're about to attach a state machine to a turret, take a look at test J first.
+The issue remains unresolved. Standard Rhode Island, `PASB720_Rhode_Island`, has reverted to the stock gunfire configuration.
 
-## A turret that snapped even while asleep
+## Firing trigger comparison
 
-I wanted a pink flash, ice-blue arcs and lilac smoke. I suspected the animation was writing the default orientation back to the turret, so I started taking the firing sequence apart.
+The initial effect combined a pink flash, ice-blue arcs and lilac smoke. The first hypothesis was that the firing animation restored the default turret orientation. Successive tests removed particles, actions and state transitions while observing broadside fire.
 
-| Muzzle test | What remained | Firing over the side |
+| Muzzle test | State machine configuration | Broadside test |
 |---|---|---|
-| E, F | E removed particles. F replaced playback with sleep too | Both snapped. Neither showed a custom flash |
+| E, F | E removed particles. F also replaced playback with sleep | Both snapped without a custom flash |
 | G | Idle only, both firing trigger declarations removed | No snap |
 | H | Only `shoot` | No snap, no custom flash |
 | I | Only `RollBack` | Custom flash and snap |
 | J | `RollBack` declared, sleep only, no transitions or particle sequence | Still snapped |
 | K | Sequences for both idle and firing | Still snapped |
 
-J reproduced the problem without a custom keyframe writing zero rotation to the turret. In this particular gun setup, keeping the declaration alone was enough. I don't know which part of the client takes over the pose on the firing frame.
+Test J reproduced the snap without custom rotation keyframes. In this gun configuration, retaining the `RollBack` declaration alone was sufficient to reproduce the fault. How the client handles turret orientation at the instant of firing remains unknown.
 
-Rhode Island's stock `AGM069_14in50_Mk11_Quad.model` has `animationsCount` set to 0. The special AGM170 turret I found has its own RollBack state machine, an animation with Rotate_X and Rotate_Y, and a separate shotEffect. Borrowing the trigger name didn't give the ordinary turret any of those accompanying motions.
+Rhode Island's stock `AGM069_14in50_Mk11_Quad.model` has an `animationsCount` of 0. The special AGM170 turret has a dedicated RollBack state machine, animation involving Rotate_X and Rotate_Y, and a separate shotEffect configuration. The different resources and trigger conditions limit what can be inferred from a matching trigger name.
 
-## Why there was a propeller on the turret
+## Attachment tracking and firing events
 
-It made a handy marker. Turn the guns and see what follows. Here's a simplified stock hierarchy. The effect point and recoil node are siblings.
+A propeller model served as a position marker during turret traverse. In the simplified stock hierarchy below, the muzzle effect point and recoil node are siblings.
 
     Scene Root
       Root
@@ -35,15 +35,15 @@ It made a handy marker. Turn the guns and see what follows. Here's a simplified 
             Roll_Back1
               HP_gunFire1 … HP_gunFire4
 
-M and N tried the skeleton extender and the visual respectively. Only the bow control appeared. O finally put a propeller above the turret through a looping gun sequence. I turned the turret and the propeller stayed behind. P added an attach track to `Root|Rotate_Y` and the marker followed the traverse.
+M and N placed anchors in the skeleton extender and visual respectively. Only the bow control appeared. In O a looping gun sequence displayed the marker above the turret, but it stayed in place during traverse. In P an attach track targeting `Root|Rotate_Y` made the marker follow traverse.
 
-In Q I attached continuous smoke to `Root|HP_gunFireEffect`. It followed traverse too. Stock gunfire followed elevation, but I didn't establish how accurately the custom smoke tracked elevation. Continuous smoke also gets to skip the hard part of a muzzle flash. It never has to wait for a shot.
+In Q continuous smoke attached to `Root|HP_gunFireEffect` also followed traverse. Stock gunfire tracked elevation in game. The elevation accuracy of the custom smoke has not been verified separately. Continuous playback cannot establish delivery of individual firing events.
 
-R and S put an independent state machine on a child model in the sequence. Only the outer marker showed up. In T the gun used the same state machine directly and the inner marker appeared. Seeing the child model tells me very little about whether its animation runs or whether it receives a firing event.
+R and S assigned an independent state machine to a child model in the sequence. Only the outer marker appeared. In T the internal marker appeared when the same state machine was assigned directly to the gun. Child model visibility alone cannot establish whether its state machine ran or received a firing event.
 
-## Florida uses AGM069 too
+## Attachment settings on ships sharing AGM069
 
-I looked up `HP_AGM_1` through `HP_AGM_3` under `A_Artillery`. All three ships had `miscFilterMode` set to false. The numbers below count entries in `miscFilter`.
+The comparison covered `HP_AGM_1` through `HP_AGM_3` under `A_Artillery` on three ships. All mounts had `miscFilterMode` set to false. The table counts `miscFilter` entries. Runtime attachment counts were not measured.
 
 | Ship | No. 1 | No. 2 | No. 3 |
 |---|---:|---:|---:|
@@ -51,19 +51,21 @@ I looked up `HP_AGM_1` through `HP_AGM_3` under `A_Artillery`. All three ships h
 | Black Rhode Island | 0 | 0 | 0 |
 | Florida | 2 | 11 | 8 |
 
-All three standard Rhode Island mounts also had empty `customMiscs`. Some special skins name turret attachments in `nodesConfig` through `customMiscs.battle`, with `shoot` declared in the attachment's own state machine. That's why I suspect attachment filtering. I have no runtime trace showing what the controller rejected.
+All three standard Rhode Island mounts had empty `customMiscs`. Some special skins specify turret attachments through `customMiscs.battle` in `nodesConfig`. The attachments' own state machines declare `shoot`. These configurations suggest a possible filtering mechanism. Without runtime controller records, the effect of an empty list remains unconfirmed.
 
-## The last attempt used animatedMiscs.xml
+## animatedMiscs.xml and stock mappings
 
-The stock table had 19 entries. I found a delayed effect on a port idle action and a battleStart example for `WM222_Dancer`. I couldn't find a shoot example to follow.
+The 19 stock entries included a delayed effect on a port idle action and a battleStart example for `WM222_Dancer`. No directly comparable shoot configuration was found.
 
-V tried an idle action on a numbered propeller instance. W1 used two unnumbered types and registered only one. Both appeared over the bow, neither over the turrets. With the ship stopped I saw no rotation or smoke. X changed only the action type from idle to battleStart. Nothing visible happened at battle start. The stock WM222 uses battleStart for both the action and the trigger. My propeller requested forward. X can't tell us whether the client ignored the XML. I prepared a stock control for Y but never tested it in game.
+V tested an idle action on a numbered propeller instance. W1 used two unnumbered propeller types and registered one. Both markers appeared over the bow and neither appeared on the turrets. No rotation or smoke was visible while stationary. X changed only the action type from idle to battleStart. No visible response occurred at battle start. Stock WM222 uses battleStart for both the action and trigger, whereas the experiment requested forward. X therefore cannot determine whether the client read the XML. A stock control was prepared for Y but never tested in game.
 
-Special skins also have a `peculiarityEffects` mapping. I could read back an edited parameter copy offline. I stopped there because this approach needed a full GameParams override.
+Special skins also use a `peculiarityEffects` mapping. The edited parameter copy could be read back offline. The approach required a full GameParams override, so no in-game trial followed.
 
-If you find a stock attachment that receives individual firing events on one ship, I'd love to see the build number and field paths in an issue. The most useful clip would show a single turret firing broadside, then a salvo, at two elevations. Keep the mount, barrels, flash and shell trajectory in frame. Finally check Florida for any changes to the shared turret.
+## Further testing and rollback
 
-On cleanup I restored two skeleton extenders and removed seven extra files, including XML, sequences, state machines and a test model. Copying the old build over the experiment would have left all seven behind.
+A useful reference would be a native attachment that receives individual firing events. Please include the build and field paths with any example. Test a single turret broadside followed by a salvo, using near and distant targets to vary elevation. Record the mount, barrels, flash position and trajectory together. Then check Florida for effects on the shared AGM069 turret.
+
+Rollback restored two skeleton extenders and removed seven additional files, including XML, sequences, state machines and a test model. Reinstalling the previous version alone would leave those files in place.
 
 ---
 

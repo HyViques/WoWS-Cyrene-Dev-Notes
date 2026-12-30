@@ -1,29 +1,27 @@
-# 11 · I liked the stars in 15.2. I shipped lilac exhaust.
+# 11 · Exhaust presets and database override risks
 
 [简体中文](../11-exhaust.md) · [Contents](README.md)
 
-The first time test 14 worked, the forward funnel was glaring pink and the aft one still had blue arcs. That was exactly the pair of colors I'd been waiting for.
+Exhaust test 14 first loaded the experimental database copy with stock blue arcs on both funnels and confirmed that the ship loaded in port. Only the forward sequence was then switched to the edited preset. The forward effect turned pink while the aft one stayed blue, confirming that the forward outlet used the edited effect.
 
-I started with stock blue arcs on both funnels and loaded the experimental database copy. The ship loaded in port. Then I switched only the forward sequence to the edited preset. Two blue arcs told me the client could start. Pink ahead and blue aft showed that the forward outlet had picked up the edit.
+## Dual-funnel stars in 15.2
 
-## What worked in 15.2
+In test 15 the forward stars still contained black smoke from the arc template. Setting the smoke emission curve to zero retained the star system. The same change was then applied aft. Both outlets passed the 15.2 in-game test. Both quality levels used world space and a velocity inheritance factor of 1. The stars used a separate 6×6 atlas.
 
-Test 15 put stars on the forward funnel, with black smoke still mixed in from the arc template. I brought the smoke emission curve down to zero, kept the star system and extended it to the aft funnel. Both worked in game in 15.2. Both quality levels used world space, a velocity inheritance factor of 1 and a separate 6×6 star atlas.
+Maintenance costs ruled out this approach for distribution. Even a delta download required a full database copy at `res_mods/content/assets.bin` after installation, with renewed checks after each game update. If two mods override that path, installing one over the other leaves only one database, even when they modify different ships.
 
-Updates were the deal breaker. Even a small delta download left a full database at `res_mods/content/assets.bin` after installation. I'd have to check it again after each game update. Two authors could each change just one ship and still leave the player with two competing versions of the same file.
+## Exhaust without a database override
 
-## One extra plume per outlet
-
-The 16 series tackled particles falling down and only the aft outlet showing up. By 19A I still couldn't reproduce the full 15.2 star plume without the database override. The color was close, but I could barely see it. For the last comparison I changed just one sequence.
+The 16 series addressed falling particles and the missing forward plume. By 19A the full 15.2 star plume still could not be reproduced without a database override. The color was close to the target but the plume was too transparent. Builds 20A and 20B differed only in one sequence to compare density.
 
 | Build | Presets per funnel | Total |
 |---|---|---|
 | 20B | Forcing | 2 |
 | 20A | Forcing plus the regular version | 4, each on a separate node |
 
-Both presets come from the `particles/vehicles/RunSmoke_big_Vulkan_StarTrek` family. Forcing is part of the resource name. In high and low I found a duration field of −1, world-space smoke and velocity inheritance of 1. Those fields don't give me a speed reading.
+Both used the `particles/vehicles/RunSmoke_big_Vulkan_StarTrek` family. Forcing is part of the resource name. Both the regular and Forcing presets had a duration field of −1 in high and low, world-space smoke and velocity inheritance of 1. These fields do not provide a speed reading.
 
-I kept the denser 20A with a few glints near the outlets and let the native effect carry the plume. Renaming `EP_Smoke_1/2` to suppress black smoke produced missing-anchor messages in the log. Port idle effects and the whistle may also use those points. If you reuse this approach, sound the horn, check damage and idle states, and look at the ship from a distance. Test the smoke screen consumable separately.
+The denser 20A retained a few stars near the outlets and used native plume motion. Renaming `EP_Smoke_1/2` to suppress black smoke produced missing-anchor log entries. Port idle and whistle effects may share these nodes. Further checks should cover the whistle, damage, idle and distant views. Test the smoke screen consumable separately.
 
 ---
 

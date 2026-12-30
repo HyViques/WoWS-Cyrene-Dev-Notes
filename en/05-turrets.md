@@ -1,16 +1,16 @@
-# 05 · Jagged highlights on the turret sides
+# 05 · Antialiasing emissive stripes on turret sides
 
 [简体中文](../05-turrets.md) · [Contents](README.md)
 
-Once the red turrets were fixed, I could see a second problem. The side panels still had plenty of detail, yet the two glowing diagonals looked like staircases, especially on the secondaries.
+After the main turret colors were restored, two diagonal highlights still showed visible steps at close range, particularly on the secondary turrets. Surrounding panel details remained clear. Enlarging the existing texture preserved the steps.
 
-Upscaling the old image enlarged the steps too. In V6.6 I worked on just the color and emission textures for the `AGM069` mains and `AGS011` secondaries. I isolated the side UVs and redrew the edges of the stripes, leaving the mechanical details alone.
+V6.6 changed only the color and emission textures of the `AGM069` main guns and `AGS011` secondaries. The stripe boundaries were recalculated within the side-panel UVs while preserving mechanical details.
 
-If the stripe clips a corner of a pixel, give it a fraction of the brightness. One way to estimate that coverage is to use the signed distance from the pixel center to the edge, approaching 1 inside and 0 outside. I use the same boundary for color and emission, with a slightly narrower glowing core. Otherwise the stripe can look clean in daylight and grow teeth again at night.
+For pixels partially covered by a stripe, the signed distance from the pixel center to the boundary can approximate coverage. Coverage approaches 1 inside and 0 outside. Color and emission share the same outline, with a slightly narrower emissive core to reduce aliasing along bright edges.
 
-I exported these textures at 2048 × 2048, uncompressed with full mip chains. At RGBA8 that's 16 MiB for the top level, about 21.3 MiB with mips, or 85.3 MiB for four textures. Those are unpacked sizes. I didn't measure VRAM use. For a lighter build I'd compare a compressed copy at the same resolution first.
+The textures were exported at 2048 × 2048 without compression and with complete mip chains. At RGBA8 the top level occupies 16 MiB, a full chain about 21.3 MiB and four textures about 85.3 MiB. These are unpacked data sizes. Actual VRAM use was not measured. For a compression comparison, hold resolution constant and compare edge quality.
 
-I start close, pull back slowly, then train the turret until I'm looking along the side at a grazing angle. If the stripe breaks up only at a distance, check how much width survives in each mip. If the silhouette itself has a kink, open the mesh in Blender.
+Inspect the stripes up close, zoom out gradually, then rotate the turret to a grazing angle. Breaks visible only at a distance warrant checking stripe width and coverage at each mip level. Angular changes in the silhouette itself warrant a mesh inspection in Blender.
 
 ---
 

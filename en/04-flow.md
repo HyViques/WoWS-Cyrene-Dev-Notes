@@ -1,26 +1,26 @@
-# 04 · Two rectangles on the hull. Only one moved.
+# 04 · Hull texture patches and longitudinal light animation
 
 [简体中文](../04-flow.md) · [Contents](README.md)
 
-With the animation paused, a striped rectangle stayed under the railing. The other one only showed up during playback. It looked as if someone was sweeping a square lamp down the side of the ship.
+A vertical striped patch remained below the railing with the animation disabled. A separate rectangular highlight moved along the hull only during playback. The investigation examined the patch UVs and the emission mask separately.
 
-## The 539 vertices under the railing
+## Locating the stationary stripes
 
-The patch was called `Bow_patch_MidFrontShape`. The second half of that name points you toward MidFront. The patch actually lives in Bow and sampled a different texture layout from the surrounding hull.
+Despite the MidFront suffix, `Bow_patch_MidFrontShape` belongs to Bow. Its texture layout differed from the adjacent hull surface. Temporarily assigning a solid color to the candidate group allows its coverage to be checked against the striped area.
 
-A quick way to check a suspect group is to give it a temporary solid color. If the rectangle changes with it, you've found the right range. In V6.0 I checked the vertex format, remapped the vertical UV coordinate on those 539 vertices and matched both the material reference and identifier to `SilkHull.mfm`. The patch stayed on the ship. That count belongs to this particular export.
+After checking the vertex format, V6.0 remapped the vertical UV coordinate on the group's 539 vertices and aligned both the material reference and identifier with `SilkHull.mfm`. The patch geometry remained intact. The vertex count applies to this export only.
 
-## Keeping the pulse inside the painted lines
+## Phase and emission coverage
 
-An emission mask tells me whether a pixel can light up. To move a pulse I also need to know how far that pixel is from the bow. The islands have been turned and flipped to save space. The left side of the atlas might well be the stern.
+The emission mask defines where light can appear. The phase map records each pixel's longitudinal position on the hull. Rotated and flipped UV islands prevent the texture's horizontal coordinate from representing this position directly.
 
-I rasterized the triangles in UV space, interpolated the ship's longitudinal coordinate across each triangle and extended nearby valid values into the padding. This material stores the resulting phase map in the blue channel of the AO texture. Lines half an atlas apart can light up together if they meet on the hull.
+Rasterize the mesh triangles in UV space, interpolate the longitudinal coordinate inside each triangle and extend nearby valid values into the padding. This material stores phase in the AO texture's blue channel. Stripe segments at the same longitudinal position can then reach peak brightness together even when separated in the atlas.
 
 `brightness ≈ line mask × periodic brightness(longitudinal phase − time × speed)`
 
-That's a sketch of the idea. V6.0 used `emissionAnimationMode=1` and dropped the old `animMap` and `animScale`. In V6.1 the main material had `emissivePower=0.32`, `animEmissionPower=12` and `maskSmooth=9`. Check the channel assignments before trying this on another shader.
+This expression illustrates the relationship. V6.0 used `emissionAnimationMode=1` and removed `animMap` and `animScale`. The V6.1 main material used `emissivePower=0.32`, `animEmissionPower=12` and `maskSmooth=9`. Other shaders may assign channels differently.
 
-I also had the pulse running backwards once. Reverse either the phase or the speed, just one. Lock exposure, record a full cycle and follow a single crest past the bow, midships and stern.
+To reverse travel, change either the phase direction or the sign of the speed. Record a full cycle with exposure locked and compare the arrival times of the same peak at the bow, midships and stern.
 
 ---
 

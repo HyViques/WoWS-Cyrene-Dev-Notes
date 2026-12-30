@@ -1,22 +1,26 @@
-# 03 · Red turrets, red catapults, one misleading clue
+# 03 · DDS texture fragments and material errors
 
 [简体中文](../03-dds.md) · [Contents](README.md)
 
-The main turrets turned red. So did the aircraft catapults aft. Both rotate, which sent me looking for special handling for rotating parts. A more useful question turned out to be whether I could take the DDS named by the material out of its original folder and still decode the full image.
+The main turrets and stern aircraft catapults both rendered red. Their shared ability to rotate initially drew attention to the rotation settings. The investigation then checked whether the DDS files referenced by the materials could decode at every resolution after relocation to the ship-specific directory.
 
-The V5.9 script found `QHDD` at zero-based byte offsets 36–39 in some DDS files. Some of the largest mip levels lived in separate files with the same base name. Copying just the main file into Rhode Island's folder could leave those levels behind. Clearing four bytes wouldn't bring the pixels back.
+The V5.9 script found the `QHDD` marker at byte offsets 36–39 (counting from 0) in several DDS files. Some samples stored high-resolution mip levels in separate files with the same base name. Copying the main file alone can omit those levels. Clearing the marker cannot restore missing image data.
 
-I followed each material path, checked the pixel format and DX10 header, assembled matching levels from largest to smallest, then updated the dimensions and mip count. I reopened the result in a decoder. For these block-compressed textures I could also check the size by hand.
+## Reassembly and size checks
+
+Follow the material references to the main DDS and its fragments. Check the pixel format and DX10 extension header. Assemble matching mip levels in descending resolution, update the width, height and mip count, then decode the resulting file again.
+
+For these block-compressed textures, BC1 uses 8 bytes per block and BC3 uses 16. Each level occupies at least one block.
 
 `bytes per level = max(1, ceil(w/4)) × max(1, ceil(h/4)) × bytes per block`
 
-BC1 uses 8 bytes per block and BC3 uses 16. Add the levels, then 128 bytes for the header and another 20 for a DX10 extension if present. Even the last tiny mip takes a whole block.
+Add the 128-byte standard header to the sum of the level sizes, plus 20 bytes if the DX10 extension is present.
 
-The turrets had their colors back in later game captures with the rotation setup untouched. I changed several materials together, so the red appearance alone doesn't identify a QHDD issue.
+The turret colors returned to normal in subsequent game tests with the original rotation settings intact. Several materials changed together without individual rollback tests, so the results cannot attribute every red material to missing QHDD fragments.
 
-## The ribbons looked washed out in the same shot
+## Gray base color on the side ribbons
 
-With emission off, the ribbons already looked gray in daylight. Adding light just made them whiter. In V5.9 I kept the hull region of the `SilkHull` atlas and put the earlier ribbon colors and a separate emission mask in the other region. The normals, occlusion and smaller mips all need the same layout. Padding the islands keeps distant samples from picking up the neighboring color. Only then did I turn emission back on for a night check.
+The ribbons still appeared gray in daylight with emission disabled. V5.9 retained the hull region of the `SilkHull` atlas and restored the earlier ribbon colors in a separate region with an independent emission mask. Normals, occlusion and all mip levels follow the same layout. Extending edge pixels beyond the UV islands reduces color bleeding at distance. After correcting the base color, restore emission and check the night view.
 
 ---
 

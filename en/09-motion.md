@@ -1,8 +1,8 @@
-# 09 · Astern on the telegraph, exhaust still trailing aft
+# 09 · Exhaust direction and actual ship speed
 
 [简体中文](../09-motion.md) · [Contents](README.md)
 
-One clip from exhaust test 16 looked particularly bad. White specks spilled down from the aft funnel. I kept coming back to that clip because the lower left corner showed both the engine order and the ship's speed.
+In exhaust test 16, white particles from the aft funnel drifted downward. The replay displayed the engine telegraph and actual speed together in the lower left corner, allowing comparison of particle direction before and after the astern order.
 
 | Battle clock | Speed | Aft funnel |
 |---|---:|---|
@@ -10,17 +10,17 @@ One clip from exhaust test 16 looked particularly bad. White specks spilled down
 | 28:59 | +25.1 kt | Astern ordered, still trailing aft |
 | 28:34 | −3.5 kt | Specks streamed toward the bow and fell |
 
-In the middle frame the ship was still making 25.1 knots ahead. Reversing the plume the instant I ordered astern would have looked wrong. These frames show the direction at positive and negative speeds. I'd need continuous footage around zero to judge the transition.
+At 28:59 the ship was still moving ahead at 25.1 kt after the astern order. Particles continued to trail aft. By 28:34 speed had reached −3.5 kt and the particles moved toward the bow. Direction matched the sign of actual speed at all three samples. These observations establish neither the smoothness of the transition through zero nor a direct speed input to the effect.
 
-## How I got there
+## Animation and event delivery
 
-The first star cards marked the outlets nicely. Black smoke kept pouring straight through them. Looping the cards made the stars rise, but every time a batch shrank away together it left a gap. Staggering the births filled that gap. Going astern still played the same aft-facing animation.
+Static star cards marked the outlets while the stock black smoke continued to emit. In the looping version, entire batches shrank and reset together, interrupting the plume. Staggered emission reduced the gaps but the animation kept its original direction when reversing.
 
-I'd borrowed propeller event names for the stern in V6.4. In V6.8 and V6.9 I tried Ahead and Astern branches for the funnels. Forcing Astern let me check the animation's direction. It told me nothing about whether the hull section normally received that event. A two-second blend can't start without a transition. When the stock arc in exhaust test 02 finally moved the way I wanted, I kept that call and worked on the appearance.
+The V6.4 stern experiment reused propeller event names. V6.8 and V6.9 added Ahead and Astern branches for exhaust. Forcing Astern checked animation direction without confirming event delivery to the hull section during normal play. Without an event, the configured two-second blend cannot start. The stock arc in exhaust test 02 moved in the intended direction, so subsequent appearance tests retained that call.
 
-One B build left me unable to load the ship in port or enter battle. Restoring a working combination got me back in. I never isolated the offending field. If you hit that, roll back first and continue in port or with a replay from the same build.
+Exhaust build B prevented the ship from loading in port and blocked battle entry. Restoring a working combination resolved the issue without isolating a single field. In similar cases, roll back first and continue testing in port and with a replay from the same build.
 
-For another recording I'd frame both outlets, keep the speed indicator visible and go from ahead through a stop to astern and back again. Pick a map without snow if you can. We really did mistake snowflakes for stars later on.
+For a repeat test, keep both outlets and the speed indicator in a fixed view through forward motion, a stop, reverse and forward motion again. A snow-free map helps distinguish background particles from stars emitted at the funnels.
 
 ---
 

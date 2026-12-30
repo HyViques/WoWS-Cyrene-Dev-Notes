@@ -1,8 +1,8 @@
-# What did you see in game?
+# Test records and regression checks
 
 [简体中文](../TESTS.md) · [Contents](README.md)
 
-Use the lines below for a single issue. Write “unknown” where needed. If a ribbon vanished as you zoomed out, knowing which ribbon stayed visible helps more than a guessed switching distance.
+Record one issue per report. Mark unavailable measurements as unknown. For visibility issues, identify both the missing component and a nearby component that remained visible.
 
 - Client branch and build, graphics settings, port or replay version
 - Installed build and hash, other mods, full restart or not
@@ -11,9 +11,9 @@ Use the lines below for a single issue. Write “unknown” where needed. If a r
 - One change, files actually changed, rollback steps
 - Expected and observed behavior, video timestamps, anything out of frame
 - Results after rollback and after reinstalling
-- What you read in files, saw in game or still suspect
+- Evidence from files, in-game observations and unverified hypotheses
 
-## Pick the checks that apply
+## Regression checks
 
 | Area | Try | Watch for |
 |---|---|---|

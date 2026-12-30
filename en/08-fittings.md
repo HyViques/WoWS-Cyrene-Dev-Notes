@@ -1,22 +1,22 @@
-# 08 · Finding Rhode Island's pink radar on another ship
+# 08 · Ship-specific materials and shared fittings
 
 [简体中文](../08-fittings.md) · [Contents](README.md)
 
-The first pass finally got all the fittings on Rhode Island to match. I switched ships and there was that same pink again. Removing the shared texture fixed the other ship and turned several of Rhode Island's radars gray again.
+An early shared texture override applied Rhode Island's colors to other ships using the same radar fittings. Removing the override restored the original colors on some of Rhode Island's radars as well.
 
-Now I watch how a radar moves before looking for its files. An antenna, its bracket and the director below can look like one piece and belong to three models. Even the wirework can have a separate material.
+Separate static structures from rotating components before tracing the radar. The antenna, bracket and director may belong to different models. Wirework and solid surfaces can also use different materials. Trace each group through the following references.
 
 `visual → LOD → RenderSet → material identifier → mfm → texture`
 
-I recorded that path for each group. In V6.2 I transformed selected fixed fittings into their hull section's space, grouped the private geometry by original LOD and material, and removed the shared texture overrides. Moving fittings have to stay with their pivot. Bake them into the hull and they'll sit there as the director turns.
+V6.2 transformed selected fixed fittings into the relevant hull section's coordinate system, organized ship-specific geometry by original LOD and material, and removed shared texture overrides. Rotating fittings retained their motion hierarchy. Baking them into the static hull would prevent them from following the pivot.
 
-In V7.1 I checked both the close and next level of `AD003_Director_Mk51.visual`. In V7.2 I brought four more attachments into Rhode Island's own Mk38 and Mk37 director models. Repainting the housing alone had missed the parts mounted on it.
+V7.1 checked material bindings at the nearest two levels of `AD003_Director_Mk51.visual`. V7.2 added four attachments to Rhode Island's own Mk38 and Mk37 director models, covering parts missed by the earlier housing-only change.
 
-I compare the original vertex and index data, decode the new ranges group by group, then rotate and zoom in game. For the final check, pick a ship known to share the fitting and compare the same view before installation, with the mod and after removal. Seeing the skin on another player's Rhode Island on my computer is a different issue from coloring another ship class.
+Compare vertex and index data for the original groups, decode each new range and check rotation and LOD changes in game. Use identical views of another ship known to share the fitting before installation, after installation and after removal. A ship-specific skin may still appear locally on other players' Rhode Islands.
 
-## The two yellow and white capstans on the bow
+## Hiding the bow capstans
 
-In 20A1 I wanted to hide these two and keep their twins aft. I searched for `AM088` and checked the two symmetric geometry centers. I removed only the render references in Bow's four levels and kept the geometry. There are three names across four levels because the last two share a name. Deduplicating by name would miss a level. I only have an offline check for this change.
+20A1 hid the two yellow and white bow capstans while retaining the matching stern fittings. The search used `AM088` and the symmetric geometry centers to identify the groups. Only the corresponding render references were removed across Bow's four levels. The underlying geometry remains. The last two levels share a name, giving three names across four levels. Check each level individually. This change received offline verification only.
 
 ---
 

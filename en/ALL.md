@@ -1,150 +1,158 @@
 <a id="top"></a>
 
-# Rhode Island · Building the Cyrene skin
+# Rhode Island Cyrene skin development research notes
 
-[简体中文](../ALL.md) · [Contents](README.md)
+[简体中文](../ALL.md) · [Individual chapters](README.md) · [Test records](TESTS.md)
 
-While working on this ship I put propellers on the turrets, got a hazard sign over a funnel and mistook falling snow for my own star effect. These are my notes on how I got there, what I changed and what I still can't explain.
+These notes cover resource structure, texture processing, model attachments, particle effects and in-game tests for the Rhode Island Cyrene skin. Each chapter distinguishes observed behavior from proposed explanations and outstanding tests.
 
-If parts vanish when you zoom out, start with [the five LOD tests in chapter 6](06-lod.md). For a wake of your own, see [the anchor layout in chapter 13](13-wake.md). I left [the gunfire experiment in chapter 14](14-muzzle.md) open when the turrets kept snapping forward. I'd love to hear about a working example.
+Topics include [LOD comparisons in chapter 06](06-lod.md), [wake emitters and animation in chapter 13](13-wake.md) and [turret orientation during firing in chapter 14](14-muzzle.md).
 
-I used World of Warships, WG Windows build `13699633`. Test labels repeat across chapters, so please include the chapter when referring to build 02 or J. Later clients may use different names and attachment points.
+The tests used World of Warships WG Windows build `13699633`. Test identifiers are local to each chapter. Include the chapter when citing a test. Resource names, structures and attachment points may vary by build.
 
-## Chapters
+## Contents
 
-- [01 · The pattern broke when I turned the guns](#ch01)
-- [02 · Why Rhode Island has two IDs in the same mod](#ch02)
-- [03 · Red turrets, red catapults, one misleading clue](#ch03)
-- [04 · Two rectangles on the hull. Only one moved.](#ch04)
-- [05 · Jagged highlights on the turret sides](#ch05)
-- [06 · Two ribbons on Bow, only one left on screen](#ch06)
-- [07 · The veil swung left. The stars stayed put.](#ch07)
-- [08 · Finding Rhode Island's pink radar on another ship](#ch08)
-- [09 · Astern on the telegraph, exhaust still trailing aft](#ch09)
-- [10 · A hazard sign over the forward funnel](#ch10)
-- [11 · I liked the stars in 15.2. I shipped lilac exhaust.](#ch11)
-- [12 · I installed 17C. Parts of 16C were still there.](#ch12)
-- [13 · Spreading out the string of pearls behind the stern](#ch13)
-- [14 · The shells went broadside. The turrets snapped forward.](#ch14)
+- [01 · UV continuity across turret surfaces](#ch01)
+- [02 · Rhode Island resource names and attachment coordinates](#ch02)
+- [03 · DDS texture fragments and material errors](#ch03)
+- [04 · Hull texture patches and longitudinal light animation](#ch04)
+- [05 · Antialiasing emissive stripes on turret sides](#ch05)
+- [06 · Ribbon visibility across hull LODs](#ch06)
+- [07 · Tracking stars on a skeletal mesh veil](#ch07)
+- [08 · Ship-specific materials and shared fittings](#ch08)
+- [09 · Exhaust direction and actual ship speed](#ch09)
+- [10 · Particle prototype registration and external overrides](#ch10)
+- [11 · Exhaust presets and database override risks](#ch11)
+- [12 · Mod update cleanup and installer verification](#ch12)
+- [13 · Stern wake emitter placement and animation tests](#ch13)
+- [14 · Turret orientation during broadside fire](#ch14)
 
 <a id="ch01"></a>
 
-## 01 · The pattern broke when I turned the guns
+## 01 · UV continuity across turret surfaces
 
-The first paint job looked fine from overhead. Down at deck level, the roof design disappeared behind the edge of the turret. All I could see was a slab of dark purple. Then I trained the guns outboard and the line I'd drawn across the deck and turret broke in two.
+The initial texture appeared continuous from above. At deck height, the roof edge obscured the pattern and left a large area of plain dark purple on the turret side. Training the guns outboard also separated the turret stripes from the matching lines on the deck.
 
-I gave each turret a short set of angled stripes of its own. I marked where a stripe crossed the roof edge, found the same point on the side UV island, then matched the width and direction on both sides of the seam. Now the design ends on the turret itself, wherever the guns point. On the secondaries I kept just one or two strokes.
+### Matching the roof and side panels
 
-### My first pass is numbers and arrows
+Short angled stripes now terminate on the main turret itself, so the design remains complete at any bearing. Mark each intersection with the roof edge, locate the corresponding point on the side UV island, then compare stripe width and direction across the edge on the model. The smaller secondary turrets retain only one or two main stripes.
 
-I put the UV wireframe from Blender over the stock texture and numbered the islands I wasn't sure about. Beside each number I drew an arrow pointing toward the bow. On the other side of the ship a backwards number flags a possible mirror. The same number in two places is a reason to check for overlapping UVs. If both sides sample the same pixels, separate lettering will need separate UVs.
+### Checking port and starboard UVs
 
-I zoomed out until the ship fit on screen before deciding which details to keep. The bridge and funnels already had plenty of railings and fittings. Leaving some pearl white around them made the pink and lavender feathers easier to follow from the forward guns to the stern. Thin highlights pick out the structure, with stars at a few bends.
+Overlay the UV wireframe exported from Blender on the original texture. Number the islands under review and mark the direction of the bow. Compare the numbers and arrows on both sides of the model. Reversed numbers indicate possible mirroring. Repeated numbers call for an overlap check. If both sides sample the same pixels, separate the UVs before adding different lettering.
 
-One detail matters later when the lights go on. The feathers point forward. The light travels aft.
+At full-ship scale, railings and fittings already occupy much of the space around the bridge and funnels. Broad pearl-white areas there help distinguish the pink and lavender feathers extending aft from the forward turrets. Narrow highlights trace structural edges, with stars concentrated at bends in the stripes.
+
+Check the two directions separately. The feather tips point toward the bow, while the peak of the animated glow travels aft.
 
 [Back to contents](#top)
 
 <a id="ch02"></a>
 
-## 02 · Why Rhode Island has two IDs in the same mod
+## 02 · Rhode Island resource names and attachment coordinates
 
-The registration call reads `contentSdk.registerShipMod('ASB720_Rhode_Island')`. Open the hull folder and you'll find `ASB301_Rhode_Island_1952` everywhere. I kept both. The [Content SDK](https://github.com/wgmods/Mods-API-Documentation/blob/main/docs/PythonAPI/contentSDK.md) uses the first to identify the ship. The second belongs to the hull resources. A global rename would break working references. Registering the ship tells me nothing about whether a new particle effect will load.
+The project registers the ship through the [Content SDK](https://github.com/wgmods/Mods-API-Documentation/blob/main/docs/PythonAPI/contentSDK.md) with `contentSdk.registerShipMod('ASB720_Rhode_Island')`. Hull models retain the resource name `ASB301_Rhode_Island_1952`. The identifiers serve different purposes. Replacing the prefix throughout the project would break existing references. Successful ship registration does not establish whether custom particles have been registered.
 
-Here's the lookup table I use. If the veil goes missing, I can open MidBack without searching the whole ship for “Ribbon”.
+The table lists attachments by hull section. For the mast veil, the starting point is the skeleton and animation tracks in MidBack.
 
-| Section | Decorations | What I check |
+| Section | Decorations | Checks |
 |---|---|---|
 | Bow | Wings and two forward ribbon pairs | Centerline, mirrored winding, distant LODs |
 | MidFront | Long amidships ribbons and visible halo | Hidden back faces exported twice |
 | MidBack | Mast veil and stars | Skin weights, bone names, tracks |
 | Stern | Aft ribbons and wake | Which way is aft, where the anchors sit |
 
-### Keeping the object in place
+### Reparenting and coordinate conversion
 
-In Blender I save the object's world matrix, change its parent, then restore the matrix. For a static mesh I convert vertices into the ship section's space after matching axes and units.
+Save the object's world matrix in Blender before reparenting and restore its world transform afterward. For static meshes, align axes and units before converting vertices into the target section's local space.
 
 `section vertex = inverse(section world matrix) × object world matrix × local vertex`
 
-Once that's baked into the vertices, applying the parent transform again moves the mesh twice. The rigged veil also needs a check of its bind pose and weights.
+Applying the parent transform again after baking this conversion offsets the mesh. Skinned meshes also require a check of the bind pose and bone weights.
 
-The highlights on the side ribbons used to look serrated. On a copy I checked non-manifold edges and holes, compared determinant signs, winding, normals and UVs across the mirror, then tried smooth shading and one subdivision level. Some openings in the veil and wings belong there. I compare the outline, vertex count and seams before applying modifiers.
+For jagged ribbon highlights, inspect non-manifold edges and holes on a copy. Compare the sign of the transform determinant, face winding, normals and UVs before and after mirroring. Preview smooth shading and one level of subdivision, preserving intentional openings in the veil and wings. Compare vertex counts, silhouettes and UV seams before applying modifiers.
 
-If a part goes missing in game, I start with its RenderSet at the affected LOD in the `.visual`. I follow the node to the vertex and index ranges in the `.geometry`, then check the `.mfm` and textures. For moving parts I also look up the state machine and sequence. Swinging a turret around is a quick way to see what an attachment is really following.
+### Exported references
+
+Locate the RenderSet for the affected LOD in the `.visual`. Check its node, vertex and index ranges in the `.geometry`, the `.mfm` and texture references. For moving attachments, inspect the state machine and sequence, then verify tracking as the turret traverses.
 
 [Back to contents](#top)
 
 <a id="ch03"></a>
 
-## 03 · Red turrets, red catapults, one misleading clue
+## 03 · DDS texture fragments and material errors
 
-The main turrets turned red. So did the aircraft catapults aft. Both rotate, which sent me looking for special handling for rotating parts. A more useful question turned out to be whether I could take the DDS named by the material out of its original folder and still decode the full image.
+The main turrets and stern aircraft catapults both rendered red. Their shared ability to rotate initially drew attention to the rotation settings. The investigation then checked whether the DDS files referenced by the materials could decode at every resolution after relocation to the ship-specific directory.
 
-The V5.9 script found `QHDD` at zero-based byte offsets 36–39 in some DDS files. Some of the largest mip levels lived in separate files with the same base name. Copying just the main file into Rhode Island's folder could leave those levels behind. Clearing four bytes wouldn't bring the pixels back.
+The V5.9 script found the `QHDD` marker at byte offsets 36–39 (counting from 0) in several DDS files. Some samples stored high-resolution mip levels in separate files with the same base name. Copying the main file alone can omit those levels. Clearing the marker cannot restore missing image data.
 
-I followed each material path, checked the pixel format and DX10 header, assembled matching levels from largest to smallest, then updated the dimensions and mip count. I reopened the result in a decoder. For these block-compressed textures I could also check the size by hand.
+### Reassembly and size checks
+
+Follow the material references to the main DDS and its fragments. Check the pixel format and DX10 extension header. Assemble matching mip levels in descending resolution, update the width, height and mip count, then decode the resulting file again.
+
+For these block-compressed textures, BC1 uses 8 bytes per block and BC3 uses 16. Each level occupies at least one block.
 
 `bytes per level = max(1, ceil(w/4)) × max(1, ceil(h/4)) × bytes per block`
 
-BC1 uses 8 bytes per block and BC3 uses 16. Add the levels, then 128 bytes for the header and another 20 for a DX10 extension if present. Even the last tiny mip takes a whole block.
+Add the 128-byte standard header to the sum of the level sizes, plus 20 bytes if the DX10 extension is present.
 
-The turrets had their colors back in later game captures with the rotation setup untouched. I changed several materials together, so the red appearance alone doesn't identify a QHDD issue.
+The turret colors returned to normal in subsequent game tests with the original rotation settings intact. Several materials changed together without individual rollback tests, so the results cannot attribute every red material to missing QHDD fragments.
 
-### The ribbons looked washed out in the same shot
+### Gray base color on the side ribbons
 
-With emission off, the ribbons already looked gray in daylight. Adding light just made them whiter. In V5.9 I kept the hull region of the `SilkHull` atlas and put the earlier ribbon colors and a separate emission mask in the other region. The normals, occlusion and smaller mips all need the same layout. Padding the islands keeps distant samples from picking up the neighboring color. Only then did I turn emission back on for a night check.
+The ribbons still appeared gray in daylight with emission disabled. V5.9 retained the hull region of the `SilkHull` atlas and restored the earlier ribbon colors in a separate region with an independent emission mask. Normals, occlusion and all mip levels follow the same layout. Extending edge pixels beyond the UV islands reduces color bleeding at distance. After correcting the base color, restore emission and check the night view.
 
 [Back to contents](#top)
 
 <a id="ch04"></a>
 
-## 04 · Two rectangles on the hull. Only one moved.
+## 04 · Hull texture patches and longitudinal light animation
 
-With the animation paused, a striped rectangle stayed under the railing. The other one only showed up during playback. It looked as if someone was sweeping a square lamp down the side of the ship.
+A vertical striped patch remained below the railing with the animation disabled. A separate rectangular highlight moved along the hull only during playback. The investigation examined the patch UVs and the emission mask separately.
 
-### The 539 vertices under the railing
+### Locating the stationary stripes
 
-The patch was called `Bow_patch_MidFrontShape`. The second half of that name points you toward MidFront. The patch actually lives in Bow and sampled a different texture layout from the surrounding hull.
+Despite the MidFront suffix, `Bow_patch_MidFrontShape` belongs to Bow. Its texture layout differed from the adjacent hull surface. Temporarily assigning a solid color to the candidate group allows its coverage to be checked against the striped area.
 
-A quick way to check a suspect group is to give it a temporary solid color. If the rectangle changes with it, you've found the right range. In V6.0 I checked the vertex format, remapped the vertical UV coordinate on those 539 vertices and matched both the material reference and identifier to `SilkHull.mfm`. The patch stayed on the ship. That count belongs to this particular export.
+After checking the vertex format, V6.0 remapped the vertical UV coordinate on the group's 539 vertices and aligned both the material reference and identifier with `SilkHull.mfm`. The patch geometry remained intact. The vertex count applies to this export only.
 
-### Keeping the pulse inside the painted lines
+### Phase and emission coverage
 
-An emission mask tells me whether a pixel can light up. To move a pulse I also need to know how far that pixel is from the bow. The islands have been turned and flipped to save space. The left side of the atlas might well be the stern.
+The emission mask defines where light can appear. The phase map records each pixel's longitudinal position on the hull. Rotated and flipped UV islands prevent the texture's horizontal coordinate from representing this position directly.
 
-I rasterized the triangles in UV space, interpolated the ship's longitudinal coordinate across each triangle and extended nearby valid values into the padding. This material stores the resulting phase map in the blue channel of the AO texture. Lines half an atlas apart can light up together if they meet on the hull.
+Rasterize the mesh triangles in UV space, interpolate the longitudinal coordinate inside each triangle and extend nearby valid values into the padding. This material stores phase in the AO texture's blue channel. Stripe segments at the same longitudinal position can then reach peak brightness together even when separated in the atlas.
 
 `brightness ≈ line mask × periodic brightness(longitudinal phase − time × speed)`
 
-That's a sketch of the idea. V6.0 used `emissionAnimationMode=1` and dropped the old `animMap` and `animScale`. In V6.1 the main material had `emissivePower=0.32`, `animEmissionPower=12` and `maskSmooth=9`. Check the channel assignments before trying this on another shader.
+This expression illustrates the relationship. V6.0 used `emissionAnimationMode=1` and removed `animMap` and `animScale`. The V6.1 main material used `emissivePower=0.32`, `animEmissionPower=12` and `maskSmooth=9`. Other shaders may assign channels differently.
 
-I also had the pulse running backwards once. Reverse either the phase or the speed, just one. Lock exposure, record a full cycle and follow a single crest past the bow, midships and stern.
+To reverse travel, change either the phase direction or the sign of the speed. Record a full cycle with exposure locked and compare the arrival times of the same peak at the bow, midships and stern.
 
 [Back to contents](#top)
 
 <a id="ch05"></a>
 
-## 05 · Jagged highlights on the turret sides
+## 05 · Antialiasing emissive stripes on turret sides
 
-Once the red turrets were fixed, I could see a second problem. The side panels still had plenty of detail, yet the two glowing diagonals looked like staircases, especially on the secondaries.
+After the main turret colors were restored, two diagonal highlights still showed visible steps at close range, particularly on the secondary turrets. Surrounding panel details remained clear. Enlarging the existing texture preserved the steps.
 
-Upscaling the old image enlarged the steps too. In V6.6 I worked on just the color and emission textures for the `AGM069` mains and `AGS011` secondaries. I isolated the side UVs and redrew the edges of the stripes, leaving the mechanical details alone.
+V6.6 changed only the color and emission textures of the `AGM069` main guns and `AGS011` secondaries. The stripe boundaries were recalculated within the side-panel UVs while preserving mechanical details.
 
-If the stripe clips a corner of a pixel, give it a fraction of the brightness. One way to estimate that coverage is to use the signed distance from the pixel center to the edge, approaching 1 inside and 0 outside. I use the same boundary for color and emission, with a slightly narrower glowing core. Otherwise the stripe can look clean in daylight and grow teeth again at night.
+For pixels partially covered by a stripe, the signed distance from the pixel center to the boundary can approximate coverage. Coverage approaches 1 inside and 0 outside. Color and emission share the same outline, with a slightly narrower emissive core to reduce aliasing along bright edges.
 
-I exported these textures at 2048 × 2048, uncompressed with full mip chains. At RGBA8 that's 16 MiB for the top level, about 21.3 MiB with mips, or 85.3 MiB for four textures. Those are unpacked sizes. I didn't measure VRAM use. For a lighter build I'd compare a compressed copy at the same resolution first.
+The textures were exported at 2048 × 2048 without compression and with complete mip chains. At RGBA8 the top level occupies 16 MiB, a full chain about 21.3 MiB and four textures about 85.3 MiB. These are unpacked data sizes. Actual VRAM use was not measured. For a compression comparison, hold resolution constant and compare edge quality.
 
-I start close, pull back slowly, then train the turret until I'm looking along the side at a grazing angle. If the stripe breaks up only at a distance, check how much width survives in each mip. If the silhouette itself has a kink, open the mesh in Blender.
+Inspect the stripes up close, zoom out gradually, then rotate the turret to a grazing angle. Breaks visible only at a distance warrant checking stripe width and coverage at each mip level. Angular changes in the silhouette itself warrant a mesh inspection in Blender.
 
 [Back to contents](#top)
 
 <a id="ch06"></a>
 
-## 06 · Two ribbons on Bow, only one left on screen
+## 06 · Ribbon visibility across hull LODs
 
-Zooming out made the side ribbons disappear as a group. Sometimes they'd pop back halfway through an orbit. The wings I'd added last stayed visible the whole time.
+Entire side ribbons disappeared when zooming out and at some angles during a camera orbit. The bow wings added later remained visible under the same conditions.
 
-I suspected the hull section carrying the ribbons only drew at close range. Bow happened to have a long pair and a short pair. For the next five builds I changed only the long pair, `Ribbon_Mediem_1` and its mirror. That's how “Mediem” is spelled in the files.
+The initial hypothesis was that the parent hull section rendered only at close range. Two ribbon pairs on Bow provided a controlled comparison. All five tests changed only the long pair, `Ribbon_Mediem_1` and its mirror, leaving the short pair unchanged. Mediem retains the project spelling.
 
 | Between V6.4 and V6.5 | Long pair export | Seen in battle |
 |---|---|---|
@@ -154,75 +162,73 @@ I suspected the hull section carrying the ribbons only drew at close range. Bow 
 | 04 | All four levels reference the same group | No further improvement |
 | 05 | Distinct names, RenderSets, vertex ranges and index ranges per level | Long pair stayed visible throughout the tested views. Short pair still vanished |
 
-The useful moment in 05 was when the short pair vanished. I could still see the long pair right beside it on Bow. Hiding the entire parent section wouldn't explain that. I applied the same layout to the remaining ribbons, halo and mast veil. They stayed visible in the V6.5 battle test.
+The two pairs on Bow behaved differently in test 05. Hiding the entire parent alone cannot explain this difference. V6.5 applied the same LOD layout to the other ribbons, halo and mast veil. In-game tests confirmed normal visibility for those parts.
 
-### What did 05 actually settle?
+### Findings and limits
 
-Each level used the same shape, 24,214 vertices and 34,000 triangles. I left the bounds and materials alone. I split names and buffer ranges together, so I can't tell you which change alone would have worked. The running lights had a bounds discrepancy of about 0.02652 in both L0 and L1 even in the working baseline.
+Each level in 05 used 24,214 vertices and 34,000 triangles. Bounds and materials remained unchanged. Group names and buffer ranges changed together, so their individual necessity remains unknown. The running lights already showed a bounds discrepancy of about 0.02652 in both L0 and L1 in the working baseline.
 
-An orbit can also bring the camera closer to the ship or farther away. I had no live LOD readout or camera track to tell me exactly when a switch occurred. The range to the point of aim won't give you camera distance either.
+An orbit may change camera distance as well as viewing angle. The replay lacked live LOD data and a camera track, so the exact switching frame remains unknown. Aiming range cannot substitute for camera distance.
 
-For a similar fault, move the part from screen center toward the edge and compare the mesh and recorded bounds in the same coordinate space. Compare an unobstructed view against one behind the bridge to test occlusion. If only one face of a thin sheet vanishes, check mirrored winding and backface culling first.
+To investigate further, move the object from screen center toward the edge and compare mesh extents and recorded bounds in the same space. Compare open water with a view obstructed by the bridge to assess occlusion. If only one side of a thin sheet disappears, check mirrored winding and backface culling first.
 
-I kept full geometry at long range to make the comparison easier. To save space I'd keep 05 as a reference, decimate only the farthest level, check that its largest local index is below its vertex count and cross the switch distance repeatedly to look for a jump in silhouette.
+The distant levels retained full geometry for comparison. A follow-up test could keep 05 as a baseline, simplify only the farthest level, verify that the maximum local index is below the group vertex count and inspect the silhouette across repeated LOD changes.
 
 [Back to contents](#top)
 
 <a id="ch07"></a>
 
-## 07 · The veil swung left. The stars stayed put.
+## 07 · Tracking stars on a skeletal mesh veil
 
-My first stars traveled aft in a straight line. In the one frame where the veil stretched straight out, it looked perfect. Then the fabric swung away and left the stars hanging in midair.
+The initial stars traveled aft on straight paths. They aligned with the stretched veil but separated from its surface as the fabric swung sideways.
 
-I ended up asking two questions for each star. How far along the veil has it traveled? Where is that part of the veil in this frame?
+### Trajectory sampling in V5.8
 
-### One cycle in V5.8
+Calculate progress along the veil separately from its surface position in the current frame. Pin both roots and assign each vertex a longitudinal parameter from 0 at the root to 1 at the tip. Preserve this parameter when adjusting the front width or opening angle. Sample the two strips separately to avoid picking up vertices from the opposite side near the roots.
 
-I pinned the roots and assigned vertices a position from 0 at the root to 1 at the tip. Those values survived widening the front and bringing the two strips closer together. I sampled each side separately. Near the roots it's easy to pick up vertices from the other strip.
+The mesh uses 18 bone tracks. Each frame, sample the skinned vertices at 64 positions per side. Weighted averages of nearby vertices give two centerlines that deform with the fabric.
 
-First, 18 bone tracks move the fabric. Each frame I take the skinned vertices and sample 64 positions along each strip, using a weighted average of nearby vertices to find the center. That gives me two curves that swing with the fabric.
-
-I grouped the stars into 28 tracks alternating between sides. Each cluster interpolates between adjacent samples using its own progress.
+The stars form 28 clusters with tracks alternating between sides. Each cluster interpolates between adjacent samples using its normalized progress.
 
 `age = ((frame + offset) % period) / period`
 
-Toward the tip I let the clusters spread sideways and shrink out of sight before sending them back to the root. Only the cluster's progress resets. The veil keeps moving.
+Toward the tip, increase lateral spread and reduce cluster scale. Reset progress to the root only after the cluster disappears. The veil animation continues uninterrupted.
 
-At 30 fps the two periods are 120 and 180 frames with staggered starts. They line up again at frame 360, giving 361 samples including frame 0. Longer periods slow the drift. Recalculate the common loop length if you change them. Watch all 12 seconds, especially the resets and the loop seam. A still is very good at hiding a one-frame jump.
+At 30 fps the staggered clusters use periods of 120 and 180 frames. Both repeat at frame 360, giving 361 samples including frame 0. Longer periods reduce drift speed and require recalculating the common cycle. Record a full 12 seconds for this version and inspect cluster resets and the loop seam.
 
-### Those dots in the fabric are real
+### Opacity and distant views
 
-I kept the original colors, faded along the length and used ordered 4×4 dithering to turn opacity into a fraction of pixels passing the alpha test. You can see the grid up close and it can shimmer at range. If the veil looks solid white, check where the material samples alpha on the UVs and look at the back face. When zooming out I check that the fabric, clusters and bone motion all survive together.
+The final material retains the original colors and fades along the veil. Ordered 4×4 dithering converts opacity into the fraction of pixels passing the alpha test. The grid is visible up close and may shimmer at a distance. For a solid white veil, check the sampled alpha and UV region, then inspect back faces. Verify the fabric, clusters and skeletal animation together across LOD changes.
 
 [Back to contents](#top)
 
 <a id="ch08"></a>
 
-## 08 · Finding Rhode Island's pink radar on another ship
+## 08 · Ship-specific materials and shared fittings
 
-The first pass finally got all the fittings on Rhode Island to match. I switched ships and there was that same pink again. Removing the shared texture fixed the other ship and turned several of Rhode Island's radars gray again.
+An early shared texture override applied Rhode Island's colors to other ships using the same radar fittings. Removing the override restored the original colors on some of Rhode Island's radars as well.
 
-Now I watch how a radar moves before looking for its files. An antenna, its bracket and the director below can look like one piece and belong to three models. Even the wirework can have a separate material.
+Separate static structures from rotating components before tracing the radar. The antenna, bracket and director may belong to different models. Wirework and solid surfaces can also use different materials. Trace each group through the following references.
 
 `visual → LOD → RenderSet → material identifier → mfm → texture`
 
-I recorded that path for each group. In V6.2 I transformed selected fixed fittings into their hull section's space, grouped the private geometry by original LOD and material, and removed the shared texture overrides. Moving fittings have to stay with their pivot. Bake them into the hull and they'll sit there as the director turns.
+V6.2 transformed selected fixed fittings into the relevant hull section's coordinate system, organized ship-specific geometry by original LOD and material, and removed shared texture overrides. Rotating fittings retained their motion hierarchy. Baking them into the static hull would prevent them from following the pivot.
 
-In V7.1 I checked both the close and next level of `AD003_Director_Mk51.visual`. In V7.2 I brought four more attachments into Rhode Island's own Mk38 and Mk37 director models. Repainting the housing alone had missed the parts mounted on it.
+V7.1 checked material bindings at the nearest two levels of `AD003_Director_Mk51.visual`. V7.2 added four attachments to Rhode Island's own Mk38 and Mk37 director models, covering parts missed by the earlier housing-only change.
 
-I compare the original vertex and index data, decode the new ranges group by group, then rotate and zoom in game. For the final check, pick a ship known to share the fitting and compare the same view before installation, with the mod and after removal. Seeing the skin on another player's Rhode Island on my computer is a different issue from coloring another ship class.
+Compare vertex and index data for the original groups, decode each new range and check rotation and LOD changes in game. Use identical views of another ship known to share the fitting before installation, after installation and after removal. A ship-specific skin may still appear locally on other players' Rhode Islands.
 
-### The two yellow and white capstans on the bow
+### Hiding the bow capstans
 
-In 20A1 I wanted to hide these two and keep their twins aft. I searched for `AM088` and checked the two symmetric geometry centers. I removed only the render references in Bow's four levels and kept the geometry. There are three names across four levels because the last two share a name. Deduplicating by name would miss a level. I only have an offline check for this change.
+20A1 hid the two yellow and white bow capstans while retaining the matching stern fittings. The search used `AM088` and the symmetric geometry centers to identify the groups. Only the corresponding render references were removed across Bow's four levels. The underlying geometry remains. The last two levels share a name, giving three names across four levels. Check each level individually. This change received offline verification only.
 
 [Back to contents](#top)
 
 <a id="ch09"></a>
 
-## 09 · Astern on the telegraph, exhaust still trailing aft
+## 09 · Exhaust direction and actual ship speed
 
-One clip from exhaust test 16 looked particularly bad. White specks spilled down from the aft funnel. I kept coming back to that clip because the lower left corner showed both the engine order and the ship's speed.
+In exhaust test 16, white particles from the aft funnel drifted downward. The replay displayed the engine telegraph and actual speed together in the lower left corner, allowing comparison of particle direction before and after the astern order.
 
 | Battle clock | Speed | Aft funnel |
 |---|---:|---|
@@ -230,114 +236,117 @@ One clip from exhaust test 16 looked particularly bad. White specks spilled down
 | 28:59 | +25.1 kt | Astern ordered, still trailing aft |
 | 28:34 | −3.5 kt | Specks streamed toward the bow and fell |
 
-In the middle frame the ship was still making 25.1 knots ahead. Reversing the plume the instant I ordered astern would have looked wrong. These frames show the direction at positive and negative speeds. I'd need continuous footage around zero to judge the transition.
+At 28:59 the ship was still moving ahead at 25.1 kt after the astern order. Particles continued to trail aft. By 28:34 speed had reached −3.5 kt and the particles moved toward the bow. Direction matched the sign of actual speed at all three samples. These observations establish neither the smoothness of the transition through zero nor a direct speed input to the effect.
 
-### How I got there
+### Animation and event delivery
 
-The first star cards marked the outlets nicely. Black smoke kept pouring straight through them. Looping the cards made the stars rise, but every time a batch shrank away together it left a gap. Staggering the births filled that gap. Going astern still played the same aft-facing animation.
+Static star cards marked the outlets while the stock black smoke continued to emit. In the looping version, entire batches shrank and reset together, interrupting the plume. Staggered emission reduced the gaps but the animation kept its original direction when reversing.
 
-I'd borrowed propeller event names for the stern in V6.4. In V6.8 and V6.9 I tried Ahead and Astern branches for the funnels. Forcing Astern let me check the animation's direction. It told me nothing about whether the hull section normally received that event. A two-second blend can't start without a transition. When the stock arc in exhaust test 02 finally moved the way I wanted, I kept that call and worked on the appearance.
+The V6.4 stern experiment reused propeller event names. V6.8 and V6.9 added Ahead and Astern branches for exhaust. Forcing Astern checked animation direction without confirming event delivery to the hull section during normal play. Without an event, the configured two-second blend cannot start. The stock arc in exhaust test 02 moved in the intended direction, so subsequent appearance tests retained that call.
 
-One B build left me unable to load the ship in port or enter battle. Restoring a working combination got me back in. I never isolated the offending field. If you hit that, roll back first and continue in port or with a replay from the same build.
+Exhaust build B prevented the ship from loading in port and blocked battle entry. Restoring a working combination resolved the issue without isolating a single field. In similar cases, roll back first and continue testing in port and with a replay from the same build.
 
-For another recording I'd frame both outlets, keep the speed indicator visible and go from ahead through a stop to astern and back again. Pick a map without snow if you can. We really did mistake snowflakes for stars later on.
+For a repeat test, keep both outlets and the speed indicator in a fixed view through forward motion, a stop, reverse and forward motion again. A snow-free map helps distinguish background particles from stars emitted at the funnels.
 
 [Back to contents](#top)
 
 <a id="ch10"></a>
 
-## 10 · A hazard sign over the forward funnel
+## 10 · Particle prototype registration and external overrides
 
-In exhaust test 12A the aft funnel worked and a huge yellow and black sign stood over the forward one. In the 13 series I got a blank outlet, the sign again and, after one restart, two perfectly normal blue plumes. The one I'd changed was supposed to be pink.
+In exhaust test 12A the forward funnel showed a yellow and black warning graphic while the aft funnel worked normally. In the 13 series the forward outlet showed no effect, the warning graphic or the original blue effect after a restart. The intended pink effect did not appear consistently. The graphic alone cannot distinguish a path lookup failure, prototype parsing error or missing external texture.
 
-I left the aft funnel alone for comparison. Switching the forward one to another built-in preset showed that the sequence could call a particle effect. Copying the preset to a new path left two more questions.
+### Paired funnel test
 
-- Did the client read my changes? Give the forward plume a distinctive color and check that it disappears on rollback.
-- Remove the global database copy, keep only the ship reference and private files, then restart. Does that color survive?
+The aft funnel retained its original configuration. Only the forward sequence changed. The procedure separated three checks.
 
-Neither 12A nor 13 passed the second test. The sign alone couldn't distinguish a missing path, a prototype that failed to parse or an external texture that failed to load. Later, in 17C and 18.2, we saw white specks in blue smoke. Pan away from the ship and the same snow was falling over the water.
+1. Switch the forward outlet to another existing stock preset to check particle playback from the sequence.
+2. Assign the test preset a distinctive color and check the forward outlet before and after rollback.
+3. Remove the global database copy, retain only the ship-specific reference and independent files, then restart and check the color again.
 
-### Those names ending in .xml
+Neither 12A nor 13 passed the third check. In 17C and 18.2, white specks near the plume were also visible in the background away from the ship. They were scene snow and provided no evidence of star emission.
 
-Of 2,055 sequences I scanned, 482 contained recognizable particle paths. All 1,399 XML references I counted had corresponding prototypes in the stock database. That count covers readable strings only. A standalone `helpers/particles/sfx_fail.xml` also exists in the packages. Its presence doesn't tell us whether the game looks for new files beside it.
+### XML paths and binary prototypes
 
-I used [this revision of Wows_Paragrams_Unpack](https://github.com/walksQAQ/Wows_Paragrams_Unpack/tree/e16375019d873a47c701b32ff370f475a451706c/uncode_assets). In `fx.py`, `decode_effect_data` reads effects, `encode_region` writes a system region and `encode_metadata_region` writes the metadata region. The two quality levels are high and low, with common metadata in shared.
+Of 2,055 sequences scanned, 482 contained recognizable particle paths. All 1,399 recorded XML path references matched prototypes in the stock database. The scan covered identifiable plain-text references only. A standalone `helpers/particles/sfx_fail.xml` also exists in the packages. Its presence does not establish automatic registration of new files in that directory.
 
-I'd keep the original structure, unknown bytes and relative offsets, compare an unchanged round trip byte for byte, then edit one value and decode again. The readable XML loses some layout information. In that revision I couldn't find an interface that could losslessly rebuild an entire EffectPrototype from the formatted text and register a new path. I couldn't verify registration by adding an idx or pkg alone either.
+In the [tested revision of Wows_Paragrams_Unpack](https://github.com/walksQAQ/Wows_Paragrams_Unpack/tree/e16375019d873a47c701b32ff370f475a451706c/uncode_assets), `fx.py` uses `decode_effect_data` to read effects, `encode_region` to write system regions and `encode_metadata_region` to write metadata regions. The high and low regions contain quality-specific data, with shared metadata in shared.
+
+Preserve the original structure, unknown bytes and relative offsets. Compare an unchanged round trip byte for byte before editing a single value and decoding again. Formatted XML omits some layout information. The review found no interface for rebuilding an entire EffectPrototype losslessly from formatted text and registering a new path. Registration by adding an idx or pkg alone remains unverified.
 
 [Back to contents](#top)
 
 <a id="ch11"></a>
 
-## 11 · I liked the stars in 15.2. I shipped lilac exhaust.
+## 11 · Exhaust presets and database override risks
 
-The first time test 14 worked, the forward funnel was glaring pink and the aft one still had blue arcs. That was exactly the pair of colors I'd been waiting for.
+Exhaust test 14 first loaded the experimental database copy with stock blue arcs on both funnels and confirmed that the ship loaded in port. Only the forward sequence was then switched to the edited preset. The forward effect turned pink while the aft one stayed blue, confirming that the forward outlet used the edited effect.
 
-I started with stock blue arcs on both funnels and loaded the experimental database copy. The ship loaded in port. Then I switched only the forward sequence to the edited preset. Two blue arcs told me the client could start. Pink ahead and blue aft showed that the forward outlet had picked up the edit.
+### Dual-funnel stars in 15.2
 
-### What worked in 15.2
+In test 15 the forward stars still contained black smoke from the arc template. Setting the smoke emission curve to zero retained the star system. The same change was then applied aft. Both outlets passed the 15.2 in-game test. Both quality levels used world space and a velocity inheritance factor of 1. The stars used a separate 6×6 atlas.
 
-Test 15 put stars on the forward funnel, with black smoke still mixed in from the arc template. I brought the smoke emission curve down to zero, kept the star system and extended it to the aft funnel. Both worked in game in 15.2. Both quality levels used world space, a velocity inheritance factor of 1 and a separate 6×6 star atlas.
+Maintenance costs ruled out this approach for distribution. Even a delta download required a full database copy at `res_mods/content/assets.bin` after installation, with renewed checks after each game update. If two mods override that path, installing one over the other leaves only one database, even when they modify different ships.
 
-Updates were the deal breaker. Even a small delta download left a full database at `res_mods/content/assets.bin` after installation. I'd have to check it again after each game update. Two authors could each change just one ship and still leave the player with two competing versions of the same file.
+### Exhaust without a database override
 
-### One extra plume per outlet
-
-The 16 series tackled particles falling down and only the aft outlet showing up. By 19A I still couldn't reproduce the full 15.2 star plume without the database override. The color was close, but I could barely see it. For the last comparison I changed just one sequence.
+The 16 series addressed falling particles and the missing forward plume. By 19A the full 15.2 star plume still could not be reproduced without a database override. The color was close to the target but the plume was too transparent. Builds 20A and 20B differed only in one sequence to compare density.
 
 | Build | Presets per funnel | Total |
 |---|---|---|
 | 20B | Forcing | 2 |
 | 20A | Forcing plus the regular version | 4, each on a separate node |
 
-Both presets come from the `particles/vehicles/RunSmoke_big_Vulkan_StarTrek` family. Forcing is part of the resource name. In high and low I found a duration field of −1, world-space smoke and velocity inheritance of 1. Those fields don't give me a speed reading.
+Both used the `particles/vehicles/RunSmoke_big_Vulkan_StarTrek` family. Forcing is part of the resource name. Both the regular and Forcing presets had a duration field of −1 in high and low, world-space smoke and velocity inheritance of 1. These fields do not provide a speed reading.
 
-I kept the denser 20A with a few glints near the outlets and let the native effect carry the plume. Renaming `EP_Smoke_1/2` to suppress black smoke produced missing-anchor messages in the log. Port idle effects and the whistle may also use those points. If you reuse this approach, sound the horn, check damage and idle states, and look at the ship from a distance. Test the smoke screen consumable separately.
+The denser 20A retained a few stars near the outlets and used native plume motion. Renaming `EP_Smoke_1/2` to suppress black smoke produced missing-anchor log entries. Port idle and whistle effects may share these nodes. Further checks should cover the whistle, damage, idle and distant views. Test the smoke screen consumable separately.
 
 [Back to contents](#top)
 
 <a id="ch12"></a>
 
-## 12 · I installed 17C. Parts of 16C were still there.
+## 12 · Mod update cleanup and installer verification
 
-I wanted a package I could extract straight over the last one. By then the two builds were mixed together and I couldn't give a useful answer to “Which version is installed?” Take a sequence that shipped in 16C and was dropped from 17C. Extract 17C ten times and the old sequence will still be on disk.
+Installing 17C over 16C left files from the earlier build. A sequence included in 16C and omitted from 17C remains on disk regardless of how many times 17C is extracted.
 
-After that I started listing the paths found only in the previous build. I install the full package into an empty folder and compare it with an upgraded installation, checking paths and SHA-256 hashes. Shared textures, global databases and loaders deserve a close look. Before removing a leftover, confirm who put it there and match the old hash. I leave files someone else has changed alone.
+An update manifest should list added, modified and removed paths. Install the complete package in an empty directory and compare it with an upgraded installation by path and SHA-256. Check shared textures, global databases and loaders in particular. Remove only files of confirmed origin that match the previous build's hashes. Preserve unrelated files and user modifications.
 
-### Counting files in 20A1-R2
+### 20A1-R2 inventory
 
-The archive had 479 entries. Subtract the installer and instructions and you get 477 installed files. Of those, 467 lived in Rhode Island's private directory, 9 were dedicated animation resources and one was a shared loader. A path list can catch a stray global override. It can't tell you everything a material references at runtime.
+The archive contained 479 entries. Excluding the installer and instructions left 477 installed files, comprising 467 in Rhode Island's private directory, 9 dedicated animation resources and one shared loader. A path inventory identifies global overrides. Shared material dependencies still require inspection of runtime references.
 
-A few details from the installer are worth keeping.
+### Installation and rollback
 
-- The player selects the game root. Under bin, the installer picks the highest numbered directory containing the executable, indices and res. A preloaded update can be ahead of the launcher, so I show the target path.
-- R2 starts in English with a Chinese option. It preserves an existing `PnFModsLoader.py`. For the other files it skips identical copies and updates changed ones.
-- Keeping a backup is opt-in. Temporary rollback still handles failed writes. I tested locked files, damaged archives, undo after edits and repeat installs in temporary folders. I haven't tested a power loss.
+After the player selects the game root, the installer chooses the highest numbered directory under bin containing the executable, indices and res. A preloaded build may be newer than the one in use, so the installer displays the target path for verification.
 
-### What goes in the public repository?
+R2 defaults to English and offers Chinese. It preserves an existing `PnFModsLoader.py`. For other files, it skips identical copies and updates changed content.
 
-I keep the notes, the inspection tool and the playable package separate. The first two are here. While review is pending, the installer package, download links and patches capable of reconstructing the package stay private. My submission notes cover the changed exhaust anchors, tested build, unsigned installer and outstanding checks.
+Persistent backups are opt-in. Temporary rollback remains available for failed writes. Temporary-directory tests covered locked files, damaged archives, undo after edits and repeated installation. Recovery after a power loss remains untested.
 
-Even with my own models I still have to check permissions for outside textures and tools. Before submitting, I check the [WG mod policy](https://www.wargaming.net/support/en/products/wows/article/10720/) and [player content policy](https://legal.wargaming.net/en/user-documents/content-policies/player-content-policy) for the independence notice, third-party assets and AI input terms.
+### Public documentation and review materials
+
+Development notes, inspection tools and installable packages are managed separately. Only the first two are public here. Packages, download links and patches capable of reconstructing the package remain private during review. Submission notes should identify changes to exhaust anchors, the tested build, the unsigned installer and outstanding checks.
+
+Check permissions separately for models, external textures and tools. Before submission, consult the [WG mod policy](https://www.wargaming.net/support/en/products/wows/article/10720/) and [player content policy](https://legal.wargaming.net/en/user-documents/content-policies/player-content-policy) regarding independence notices, third-party assets and AI input terms.
 
 [Back to contents](#top)
 
 <a id="ch13"></a>
 
-## 13 · Spreading out the string of pearls behind the stern
+## 13 · Stern wake emitter placement and animation tests
 
-The first visible trail looked like a string of white pearls. I changed the color and got a string of pink pearls. From dead astern I could see the foam spreading to either side while the stars crowded the center.
+The initial wake concentrated particles along the stern centerline. Changing their color left the trail substantially narrower than the spreading white foam.
 
-I drew a widening fan over a top-down screenshot and laid out emission points to match. The stock foam stayed in place. Stars emerge below the stern and the large ribbons and overlap the foam in the camera view. Watch a turn and you'll see the difference. The anchors turn with the ship while the foam already on the water traces a different curve.
+A top-down screenshot provided the outline for a fan of emitters widening aft. The stock foam remains visible beneath stars emitted from the stern and outer ribbons. The two effects overlap visually. During a turn, the anchors follow the ship while existing foam remains along the earlier track, so their paths may diverge.
 
-### Following star zero
+### Anchor and sequence references
 
-Open `ASB301_Rhode_Island_1952_Stern.model` under `ASB720_Rhode_Island/ship`. There are two paths to follow.
+Start with `ASB301_Rhode_Island_1952_Stern.model` under `ASB720_Rhode_Island/ship` and trace the skeleton and animation references separately.
 
-- Follow visual to the stern skeleton and find `RI_Foam_00`. Its `transform/row3` reads `-0.046 0.190 -8.040 1`. Those are local model coordinates. Don't read them as meters.
-- Follow animations to `Cyrene_RI_Wake206.ssm` and then `Cyrene_RI_Wake206.seq`. The attach track on `Glint_00` reads `Root|RI_Foam_00`. I check that the names match before touching the colors.
+- Follow visual to `RI_Foam_00` in the stern skeleton. Its `transform/row3` reads `-0.046 0.190 -8.040 1` in local model coordinates. These values cannot be read directly as meters.
+- Follow animations to `Cyrene_RI_Wake206.ssm` and then `Cyrene_RI_Wake206.seq`. The attach track on `Glint_00` references `Root|RI_Foam_00`.
 
-For the opposite side I reverse just the sign of X. I check the heights from astern, then look down from above to see if the hull swallows either point.
+Mirror each pair by reversing the sign of X while retaining Y and Z. Compare heights from astern and check hull occlusion from above.
 
 | 20A3 nodes | Count | Placement |
 |---|---:|---|
@@ -346,52 +355,52 @@ For the opposite side I reverse just the sign of X. I check the heights from ast
 | 24–31 | 8 | Four along the curved tip of each outer ribbon |
 | 32–39 | 8 | Four more per lower edge to fill a gap visible from the side |
 
-The first 24 start at `(index × 0.11371) % 0.73` seconds. Points 16–23 also have position tracks. The lateral offsets have opposite signs, moving the birth positions back and forth on diagonals. That controls where the next star appears. The track alone tells us nothing about lateral acceleration after emission.
+The first 24 emitters start at `(index × 0.11371) % 0.73` seconds. Points 16–23 also use position tracks with opposite lateral offsets on each side, moving the emitters back and forth along diagonals. These tracks control where new particles appear. They do not establish lateral acceleration after emission.
 
-### Hiding the emitters inside the ribbons
+### Placement inside the ribbons
 
-I sliced `RI_Side` at each target Z in LOD0–3. I mirrored the two sides onto the same half-axis and found the outermost X. For the curved tip I stepped inward 0.045 and took the midpoint between the upper and lower intersections. For the lower edge I stepped in 0.070 and went up 0.034 from the lower intersection of the selected layer. Averaging every hit on a folded section can leave the emitter hovering between two layers.
+Slice the `RI_Side` mesh at selected Z values in LOD0–3. Mirror both sides onto the same half-axis and locate the outermost X. For the curved tip, move inward 0.045 and use the midpoint between the upper and lower intersections. For the lower edge, move inward 0.070 and upward 0.034 from the lower intersection of the selected layer. On folded sections, averaging all intersections can place an anchor between layers.
 
-The script compared the sections across all four levels. These points still belong to the stern skeleton. If I ever animate the large ribbons, I'll have to check whether the emitters peek through.
+The script compared cross sections across all four levels. The anchors remain on the stern skeleton. Any future ribbon deformation requires a new check that the edges still conceal the emitters.
 
-Reading back 20A3 gave me 40 distinct anchors, each with a matching attach reference. I used `particles/env_seq_fireworks_trail.xml` for 32, adjusting Ch0, 1, 2, 3 and 5. The other eight use `particles/env_crystal_sparks.xml` with only Ch0–2 adjusted. The main lights lean white with pale pink, lavender and ice blue in between. Check the channels again for other presets. A bright dot at range might still look round up close.
+### File inspection and in-game tests
 
-### The stop test is still open
+In 20A3, 40 distinct anchors matched 40 attach references. Of these, 32 use `particles/env_seq_fireworks_trail.xml` with adjustments to Ch0, 1, 2, 3 and 5. The other 8 use `particles/env_crystal_sparks.xml` with adjustments to Ch0–2. The palette combines predominantly white lights with pale pink, lavender and ice blue. When changing presets, check channel assignments and inspect particle shape at close range.
 
-I liked the 24-point version underway. The last lower-edge additions only had an offline check. Early build F showed nothing and G stayed lit. In 20A3 the action loops a 3600-second sequence and the only declared trigger is `no_action`. I haven't found a speed signal that enables it only when moving ahead.
+The 24-point stern layout was tested underway. The final lower-edge additions received offline checks only. Early build F showed no visible effect and G remained active continuously. The 20A3 action loops a 3600-second sequence. The only declared trigger is `no_action`. A speed signal that enables emission only during forward travel remains unconfirmed.
 
-For a retest I'd rule out the older Stardrift files, pick a map without snow and run the same replay with and without the stars. Keep the stop, acceleration, turn and reverse in frame. With the foam visible in both runs, watch for new stars after the ship stops.
+For a repeat test, exclude older Stardrift files and compare the same snow-free replay with the star layer enabled and disabled. Record stops, forward motion, turns and reverse. Check that white foam remains and distinguish new emission after stopping from particles still fading out.
 
 [Back to contents](#top)
 
 <a id="ch14"></a>
 
-## 14 · The shells went broadside. The turrets snapped forward.
+## 14 · Turret orientation during broadside fire
 
-I trained the main battery over the side and fired. The instant the custom flash appeared, the turrets snapped straight ahead and then jumped back on target. The shells kept going exactly where I'd aimed.
+When firing over the side, the turret model briefly returned to its default bearing as the custom flash appeared, then resumed the aimed bearing. Shells continued along the original line of aim.
 
-I never fixed this. Standard Rhode Island, `PASB720_Rhode_Island`, is back on stock gunfire. If you're about to attach a state machine to a turret, take a look at test J first.
+The issue remains unresolved. Standard Rhode Island, `PASB720_Rhode_Island`, has reverted to the stock gunfire configuration.
 
-### A turret that snapped even while asleep
+### Firing trigger comparison
 
-I wanted a pink flash, ice-blue arcs and lilac smoke. I suspected the animation was writing the default orientation back to the turret, so I started taking the firing sequence apart.
+The initial effect combined a pink flash, ice-blue arcs and lilac smoke. The first hypothesis was that the firing animation restored the default turret orientation. Successive tests removed particles, actions and state transitions while observing broadside fire.
 
-| Muzzle test | What remained | Firing over the side |
+| Muzzle test | State machine configuration | Broadside test |
 |---|---|---|
-| E, F | E removed particles. F replaced playback with sleep too | Both snapped. Neither showed a custom flash |
+| E, F | E removed particles. F also replaced playback with sleep | Both snapped without a custom flash |
 | G | Idle only, both firing trigger declarations removed | No snap |
 | H | Only `shoot` | No snap, no custom flash |
 | I | Only `RollBack` | Custom flash and snap |
 | J | `RollBack` declared, sleep only, no transitions or particle sequence | Still snapped |
 | K | Sequences for both idle and firing | Still snapped |
 
-J reproduced the problem without a custom keyframe writing zero rotation to the turret. In this particular gun setup, keeping the declaration alone was enough. I don't know which part of the client takes over the pose on the firing frame.
+Test J reproduced the snap without custom rotation keyframes. In this gun configuration, retaining the `RollBack` declaration alone was sufficient to reproduce the fault. How the client handles turret orientation at the instant of firing remains unknown.
 
-Rhode Island's stock `AGM069_14in50_Mk11_Quad.model` has `animationsCount` set to 0. The special AGM170 turret I found has its own RollBack state machine, an animation with Rotate_X and Rotate_Y, and a separate shotEffect. Borrowing the trigger name didn't give the ordinary turret any of those accompanying motions.
+Rhode Island's stock `AGM069_14in50_Mk11_Quad.model` has an `animationsCount` of 0. The special AGM170 turret has a dedicated RollBack state machine, animation involving Rotate_X and Rotate_Y, and a separate shotEffect configuration. The different resources and trigger conditions limit what can be inferred from a matching trigger name.
 
-### Why there was a propeller on the turret
+### Attachment tracking and firing events
 
-It made a handy marker. Turn the guns and see what follows. Here's a simplified stock hierarchy. The effect point and recoil node are siblings.
+A propeller model served as a position marker during turret traverse. In the simplified stock hierarchy below, the muzzle effect point and recoil node are siblings.
 
     Scene Root
       Root
@@ -401,15 +410,15 @@ It made a handy marker. Turn the guns and see what follows. Here's a simplified 
             Roll_Back1
               HP_gunFire1 … HP_gunFire4
 
-M and N tried the skeleton extender and the visual respectively. Only the bow control appeared. O finally put a propeller above the turret through a looping gun sequence. I turned the turret and the propeller stayed behind. P added an attach track to `Root|Rotate_Y` and the marker followed the traverse.
+M and N placed anchors in the skeleton extender and visual respectively. Only the bow control appeared. In O a looping gun sequence displayed the marker above the turret, but it stayed in place during traverse. In P an attach track targeting `Root|Rotate_Y` made the marker follow traverse.
 
-In Q I attached continuous smoke to `Root|HP_gunFireEffect`. It followed traverse too. Stock gunfire followed elevation, but I didn't establish how accurately the custom smoke tracked elevation. Continuous smoke also gets to skip the hard part of a muzzle flash. It never has to wait for a shot.
+In Q continuous smoke attached to `Root|HP_gunFireEffect` also followed traverse. Stock gunfire tracked elevation in game. The elevation accuracy of the custom smoke has not been verified separately. Continuous playback cannot establish delivery of individual firing events.
 
-R and S put an independent state machine on a child model in the sequence. Only the outer marker showed up. In T the gun used the same state machine directly and the inner marker appeared. Seeing the child model tells me very little about whether its animation runs or whether it receives a firing event.
+R and S assigned an independent state machine to a child model in the sequence. Only the outer marker appeared. In T the internal marker appeared when the same state machine was assigned directly to the gun. Child model visibility alone cannot establish whether its state machine ran or received a firing event.
 
-### Florida uses AGM069 too
+### Attachment settings on ships sharing AGM069
 
-I looked up `HP_AGM_1` through `HP_AGM_3` under `A_Artillery`. All three ships had `miscFilterMode` set to false. The numbers below count entries in `miscFilter`.
+The comparison covered `HP_AGM_1` through `HP_AGM_3` under `A_Artillery` on three ships. All mounts had `miscFilterMode` set to false. The table counts `miscFilter` entries. Runtime attachment counts were not measured.
 
 | Ship | No. 1 | No. 2 | No. 3 |
 |---|---:|---:|---:|
@@ -417,35 +426,37 @@ I looked up `HP_AGM_1` through `HP_AGM_3` under `A_Artillery`. All three ships h
 | Black Rhode Island | 0 | 0 | 0 |
 | Florida | 2 | 11 | 8 |
 
-All three standard Rhode Island mounts also had empty `customMiscs`. Some special skins name turret attachments in `nodesConfig` through `customMiscs.battle`, with `shoot` declared in the attachment's own state machine. That's why I suspect attachment filtering. I have no runtime trace showing what the controller rejected.
+All three standard Rhode Island mounts had empty `customMiscs`. Some special skins specify turret attachments through `customMiscs.battle` in `nodesConfig`. The attachments' own state machines declare `shoot`. These configurations suggest a possible filtering mechanism. Without runtime controller records, the effect of an empty list remains unconfirmed.
 
-### The last attempt used animatedMiscs.xml
+### animatedMiscs.xml and stock mappings
 
-The stock table had 19 entries. I found a delayed effect on a port idle action and a battleStart example for `WM222_Dancer`. I couldn't find a shoot example to follow.
+The 19 stock entries included a delayed effect on a port idle action and a battleStart example for `WM222_Dancer`. No directly comparable shoot configuration was found.
 
-V tried an idle action on a numbered propeller instance. W1 used two unnumbered types and registered only one. Both appeared over the bow, neither over the turrets. With the ship stopped I saw no rotation or smoke. X changed only the action type from idle to battleStart. Nothing visible happened at battle start. The stock WM222 uses battleStart for both the action and the trigger. My propeller requested forward. X can't tell us whether the client ignored the XML. I prepared a stock control for Y but never tested it in game.
+V tested an idle action on a numbered propeller instance. W1 used two unnumbered propeller types and registered one. Both markers appeared over the bow and neither appeared on the turrets. No rotation or smoke was visible while stationary. X changed only the action type from idle to battleStart. No visible response occurred at battle start. Stock WM222 uses battleStart for both the action and trigger, whereas the experiment requested forward. X therefore cannot determine whether the client read the XML. A stock control was prepared for Y but never tested in game.
 
-Special skins also have a `peculiarityEffects` mapping. I could read back an edited parameter copy offline. I stopped there because this approach needed a full GameParams override.
+Special skins also use a `peculiarityEffects` mapping. The edited parameter copy could be read back offline. The approach required a full GameParams override, so no in-game trial followed.
 
-If you find a stock attachment that receives individual firing events on one ship, I'd love to see the build number and field paths in an issue. The most useful clip would show a single turret firing broadside, then a salvo, at two elevations. Keep the mount, barrels, flash and shell trajectory in frame. Finally check Florida for any changes to the shared turret.
+### Further testing and rollback
 
-On cleanup I restored two skeleton extenders and removed seven extra files, including XML, sequences, state machines and a test model. Copying the old build over the experiment would have left all seven behind.
+A useful reference would be a native attachment that receives individual firing events. Please include the build and field paths with any example. Test a single turret broadside followed by a salvo, using near and distant targets to vary elevation. Record the mount, barrels, flash position and trajectory together. Then check Florida for effects on the shared AGM069 turret.
+
+Rollback restored two skeleton extenders and removed seven additional files, including XML, sequences, state machines and a test model. Reinstalling the previous version alone would leave those files in place.
 
 [Back to contents](#top)
 
-## Comparing builds
+## Package comparison
 
-I use [check_zip.py](../check_zip.py) to see exactly what changed. Run it from the repository root with Python 3.9 or later.
+Run [check_zip.py](../check_zip.py) from the repository root with Python 3.9 or later. The first command compares two packages. The second lists SHA-256 hashes for individual files.
 
 ```bash
 python check_zip.py before.zip after.zip
 python check_zip.py after.zip --manifest
 ```
 
-Check `added`, `removed` and `changed` first. The comparison picks up case-only changes too. The second command lists SHA-256 hashes. The script reads all decompressed data without executing the contents, so check the expanded size first. The `review` list flags scripts and global paths for a closer look.
+The script lists additions, removals and changes under `added`, `removed` and `changed`. It records case-only path changes and reads decompressed data without executing the contents. Check the expanded size before running and inspect scripts and global paths flagged under `review`.
 
-## Got a different result?
+## Reporting results
 
-Copy the [test sheet](TESTS.md) into an issue. Include your build, graphics settings, changed files and a camera angle that reproduces the problem. Redact personal details and leave out full logs, stock databases and assets you don't have permission to share.
+Use the [test sheet](TESTS.md) to report results from other builds. Include the build number, graphics settings, modified files and camera view. Remove personal information and omit full logs, stock databases and assets without redistribution permission.
 
-This repository contains notes and an inspection tool only. There's no playable mod here. No open license has been specified. Please contact the author before republishing. This independent player project is unaffiliated with Wargaming and has no endorsement or support from Wargaming. All trademarks and game copyrights belong to their respective owners.
+This repository contains documentation and an inspection tool only. No installable mod is distributed here. No open license has been specified. Please contact the author before republishing. This independent player project is unaffiliated with Wargaming and has no endorsement or support from Wargaming. Trademarks and game copyrights belong to their respective owners.

@@ -1,28 +1,26 @@
-# 07 · The veil swung left. The stars stayed put.
+# 07 · Tracking stars on a skeletal mesh veil
 
 [简体中文](../07-veil.md) · [Contents](README.md)
 
-My first stars traveled aft in a straight line. In the one frame where the veil stretched straight out, it looked perfect. Then the fabric swung away and left the stars hanging in midair.
+The initial stars traveled aft on straight paths. They aligned with the stretched veil but separated from its surface as the fabric swung sideways.
 
-I ended up asking two questions for each star. How far along the veil has it traveled? Where is that part of the veil in this frame?
+## Trajectory sampling in V5.8
 
-## One cycle in V5.8
+Calculate progress along the veil separately from its surface position in the current frame. Pin both roots and assign each vertex a longitudinal parameter from 0 at the root to 1 at the tip. Preserve this parameter when adjusting the front width or opening angle. Sample the two strips separately to avoid picking up vertices from the opposite side near the roots.
 
-I pinned the roots and assigned vertices a position from 0 at the root to 1 at the tip. Those values survived widening the front and bringing the two strips closer together. I sampled each side separately. Near the roots it's easy to pick up vertices from the other strip.
+The mesh uses 18 bone tracks. Each frame, sample the skinned vertices at 64 positions per side. Weighted averages of nearby vertices give two centerlines that deform with the fabric.
 
-First, 18 bone tracks move the fabric. Each frame I take the skinned vertices and sample 64 positions along each strip, using a weighted average of nearby vertices to find the center. That gives me two curves that swing with the fabric.
-
-I grouped the stars into 28 tracks alternating between sides. Each cluster interpolates between adjacent samples using its own progress.
+The stars form 28 clusters with tracks alternating between sides. Each cluster interpolates between adjacent samples using its normalized progress.
 
 `age = ((frame + offset) % period) / period`
 
-Toward the tip I let the clusters spread sideways and shrink out of sight before sending them back to the root. Only the cluster's progress resets. The veil keeps moving.
+Toward the tip, increase lateral spread and reduce cluster scale. Reset progress to the root only after the cluster disappears. The veil animation continues uninterrupted.
 
-At 30 fps the two periods are 120 and 180 frames with staggered starts. They line up again at frame 360, giving 361 samples including frame 0. Longer periods slow the drift. Recalculate the common loop length if you change them. Watch all 12 seconds, especially the resets and the loop seam. A still is very good at hiding a one-frame jump.
+At 30 fps the staggered clusters use periods of 120 and 180 frames. Both repeat at frame 360, giving 361 samples including frame 0. Longer periods reduce drift speed and require recalculating the common cycle. Record a full 12 seconds for this version and inspect cluster resets and the loop seam.
 
-## Those dots in the fabric are real
+## Opacity and distant views
 
-I kept the original colors, faded along the length and used ordered 4×4 dithering to turn opacity into a fraction of pixels passing the alpha test. You can see the grid up close and it can shimmer at range. If the veil looks solid white, check where the material samples alpha on the UVs and look at the back face. When zooming out I check that the fabric, clusters and bone motion all survive together.
+The final material retains the original colors and fades along the veil. Ordered 4×4 dithering converts opacity into the fraction of pixels passing the alpha test. The grid is visible up close and may shimmer at a distance. For a solid white veil, check the sampled alpha and UV region, then inspect back faces. Verify the fabric, clusters and skeletal animation together across LOD changes.
 
 ---
 

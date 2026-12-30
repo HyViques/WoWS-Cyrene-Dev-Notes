@@ -1,18 +1,20 @@
-# 01 · The pattern broke when I turned the guns
+# 01 · UV continuity across turret surfaces
 
 [简体中文](../01-design.md) · [Contents](README.md)
 
-The first paint job looked fine from overhead. Down at deck level, the roof design disappeared behind the edge of the turret. All I could see was a slab of dark purple. Then I trained the guns outboard and the line I'd drawn across the deck and turret broke in two.
+The initial texture appeared continuous from above. At deck height, the roof edge obscured the pattern and left a large area of plain dark purple on the turret side. Training the guns outboard also separated the turret stripes from the matching lines on the deck.
 
-I gave each turret a short set of angled stripes of its own. I marked where a stripe crossed the roof edge, found the same point on the side UV island, then matched the width and direction on both sides of the seam. Now the design ends on the turret itself, wherever the guns point. On the secondaries I kept just one or two strokes.
+## Matching the roof and side panels
 
-## My first pass is numbers and arrows
+Short angled stripes now terminate on the main turret itself, so the design remains complete at any bearing. Mark each intersection with the roof edge, locate the corresponding point on the side UV island, then compare stripe width and direction across the edge on the model. The smaller secondary turrets retain only one or two main stripes.
 
-I put the UV wireframe from Blender over the stock texture and numbered the islands I wasn't sure about. Beside each number I drew an arrow pointing toward the bow. On the other side of the ship a backwards number flags a possible mirror. The same number in two places is a reason to check for overlapping UVs. If both sides sample the same pixels, separate lettering will need separate UVs.
+## Checking port and starboard UVs
 
-I zoomed out until the ship fit on screen before deciding which details to keep. The bridge and funnels already had plenty of railings and fittings. Leaving some pearl white around them made the pink and lavender feathers easier to follow from the forward guns to the stern. Thin highlights pick out the structure, with stars at a few bends.
+Overlay the UV wireframe exported from Blender on the original texture. Number the islands under review and mark the direction of the bow. Compare the numbers and arrows on both sides of the model. Reversed numbers indicate possible mirroring. Repeated numbers call for an overlap check. If both sides sample the same pixels, separate the UVs before adding different lettering.
 
-One detail matters later when the lights go on. The feathers point forward. The light travels aft.
+At full-ship scale, railings and fittings already occupy much of the space around the bridge and funnels. Broad pearl-white areas there help distinguish the pink and lavender feathers extending aft from the forward turrets. Narrow highlights trace structural edges, with stars concentrated at bends in the stripes.
+
+Check the two directions separately. The feather tips point toward the bow, while the peak of the animated glow travels aft.
 
 ---
 

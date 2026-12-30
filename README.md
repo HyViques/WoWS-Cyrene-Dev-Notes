@@ -1,12 +1,12 @@
 # 从一张 UV 到双烟囱排烟｜罗德岛「昔涟」涂装开发复盘
 
-**World of Warships · Rhode Island / Cyrene**　|　简体中文 · 12 篇开发手记
+**World of Warships · Rhode Island / Cyrene**　|　简体中文 · 14 篇开发手记
 
 > Chinese technical notes on ship skin development, LOD debugging, animated materials and funnel effects. Documentation and a read-only ZIP comparison tool only. No playable mod or game assets.
 
 第一次进对局，最难解释的现象是，后加的舰首双翼一直在，早做的舷侧饰带却一转镜头就消失。后来，我们用同一艘船上的两条饰带做对照。到了排烟阶段，又把前后两个烟囱当成了实验组和对照组。这两次经历决定了这套文章的写法。每篇从一个玩家看得见的问题开始，写清改动、验证办法和结论边界。
 
-适用范围为 WG Windows 客户端构建 `13699633` 的项目记录。20A 是玩家确认的淡紫烟版本，20A1 增加舰首外观修改，R2 更新安装器。实验编号会重复，引用时请带上“可见性”或“排烟”。文中的“实测”指当时玩家反馈或录像观察，“离线”指文件、脚本或模拟安装验证，“推测”仍需新实验。
+适用范围为 WG Windows 客户端构建 `13699633` 的项目记录。20A 是玩家确认的淡紫烟版本，20A1 增加舰首外观修改，R2 更新安装器。20A3 加入星光拖尾，炮焰研究暂停。实验编号会重复，引用时请带上“可见性”或“排烟”。文中的“实测”指当时玩家反馈或录像观察，“离线”指文件、脚本或模拟安装验证，“推测”仍需新实验。
 
 ## 按问题阅读
 
@@ -22,6 +22,8 @@
 - [10｜XML 明明放对了，为什么烟囱冒出黄黑警示牌？](10-prototypes.md)
 - [11｜15.2 双烟囱星光明明成功了，为什么最后选了淡紫烟？](11-exhaust.md)
 - [12｜多轮补丁混装后，如何知道玩家测到的是哪一版？](12-release.md)
+- [13｜怎样让星光铺开在白色尾浪上？](13-wake.md)
+- [14｜侧向开火时，为什么炮塔会闪回正前方？](14-muzzle.md)
 
 [打开单篇合订本](ALL.md)
 
